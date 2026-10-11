@@ -1,5 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="black">#FF000000</color>
+    <color name="black">#FF101A19</color>
     <color name="white">#FFFFFFFF</color>
+    <color name="invest_green">#FF0B8F72</color>
+    <color name="invest_green_dark">#FF08735C</color>
+    <color name="invest_mint">#FFE8F6F1</color>
+    <color name="invest_ink">#FF13201E</color>
+    <color name="invest_muted">#FF687773</color>
+    <color name="invest_surface">#FFF8FAF9</color>
+    <color name="invest_border">#FFD8E2DE</color>
 </resources>

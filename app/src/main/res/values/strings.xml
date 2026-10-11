@@ -1,3 +1,26 @@
 <resources>
-    <string name="app_name">Assignment_InvestAI</string>
+    <string name="app_name">InvestAI</string>
+    <string name="auth_greeting">Invest smarter,\nunderstand more.</string>
+    <string name="auth_register_greeting">Start your investing\njourney.</string>
+    <string name="auth_subtitle">Your personal AI guide to clearer investing decisions.</string>
+    <string name="auth_register_subtitle">Create your free account and make investing easier to understand.</string>
+    <string name="auth_login">Log in</string>
+    <string name="auth_register">Create account</string>
+    <string name="auth_email_label">Email address</string>
+    <string name="auth_email_hint">you@example.com</string>
+    <string name="auth_password_label">Password</string>
+    <string name="auth_password_hint">Enter your password</string>
+    <string name="auth_confirm_password_label">Confirm password</string>
+    <string name="auth_confirm_password_hint">Re-enter your password</string>
+    <string name="auth_forgot_password">Forgot password?</string>
+    <string name="auth_continue">Continue</string>
+    <string name="auth_create_account">Create account</string>
+    <string name="auth_or">or continue with</string>
+    <string name="auth_google">Google</string>
+    <string name="auth_new_here">New to InvestAI?</string>
+    <string name="auth_sign_up">Sign up for free</string>
+    <string name="auth_already_account">Already have an account?</string>
+    <string name="auth_log_in">Log in</string>
+    <string name="auth_ai_badge">AI-powered investing</string>
+    <string name="auth_secure">Your data is encrypted and secure</string>
 </resources>
