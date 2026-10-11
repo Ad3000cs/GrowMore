@@ -132,6 +132,7 @@
             app:layout_constraintTop_toBottomOf="@id/auth_mode_toggle">
 
             <com.google.android.material.textfield.TextInputEditText
+                android:id="@+id/email_edit"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:autofillHints="emailAddress"
@@ -157,6 +158,7 @@
             app:layout_constraintTop_toBottomOf="@id/email_input">
 
             <com.google.android.material.textfield.TextInputEditText
+                android:id="@+id/password_edit"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:autofillHints="password"
@@ -183,6 +185,7 @@
             app:layout_constraintTop_toBottomOf="@id/password_input">
 
             <com.google.android.material.textfield.TextInputEditText
+                android:id="@+id/confirm_password_edit"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:inputType="textPassword"
