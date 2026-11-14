@@ -36,6 +36,11 @@ android {
             "SUPABASE_ANON_KEY",
             "\"${localProperties.getProperty("SUPABASE_ANON_KEY", "")}\""
         )
+        buildConfigField(
+            "String",
+            "ALPHA_VANTAGE_API_KEY",
+            "\"${localProperties.getProperty("ALPHA_VANTAGE_API_KEY", "")}\""
+        )
     }
 
     buildFeatures {

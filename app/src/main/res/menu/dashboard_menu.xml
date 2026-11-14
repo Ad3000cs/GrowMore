@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<menu xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <item
+        android:id="@+id/menu_invest"
+        android:title="Invest" />
+
+    <item
+        android:id="@+id/menu_portfolio"
+        android:title="Portfolio" />
+
+    <item
+        android:id="@+id/menu_add_money"
+        android:title="Add money to wallet" />
+
+    <item
+        android:id="@+id/menu_settings"
+        android:title="Settings" />
+
+    <item
+        android:id="@+id/menu_ask_ai"
+        android:title="Ask AI" />
+
+    <item
+        android:id="@+id/menu_logout"
+        android:title="Logout" />
+
+</menu>
