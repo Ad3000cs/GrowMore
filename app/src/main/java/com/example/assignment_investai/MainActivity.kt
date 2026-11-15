@@ -158,10 +158,7 @@ class MainActivity : AppCompatActivity() {
         val drawer = findViewById<androidx.drawerlayout.widget.DrawerLayout>(
             R.id.dashboard_drawer
         )
-        val toolbar = findViewById<com.google.android.material.appbar.MaterialToolbar>(
-            R.id.dashboard_toolbar
-        )
-        toolbar.setNavigationOnClickListener {
+        findViewById<android.widget.ImageButton>(R.id.menu_button).setOnClickListener {
             drawer.openDrawer(GravityCompat.START)
         }
 
@@ -216,13 +213,10 @@ class MainActivity : AppCompatActivity() {
                 }
                 displayQuotas(quotes)
 
-                // Temporary values until wallet and holdings are loaded from Supabase
-                val walletBalance = 2500.00
-                val holdings = mapOf(
-                    "AAPL" to 5.0,
-                    "MSFT" to 2.0,
-                    "NVDA" to 3.0
-                )
+                val walletBalance = PortfolioRepository.getWalletBalance()
+                val holdings: Map<String, Double> = PortfolioRepository.getHoldings()
+                    .groupBy { it.stockSymbol }
+                    .mapValues  { (_, rows) -> rows.sumOf { it.quantity } }
 
                 val portfolioValue = quotes.sumOf {
                     (holdings[it.symbol] ?: 0.0) * it.price
