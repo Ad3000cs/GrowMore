@@ -4,6 +4,8 @@ import io.github.jan.supabase.auth.auth
 import io.github.jan.supabase.postgrest.from
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
+import io.github.jan.supabase.postgrest.postgrest
+import io.github.jan.supabase.postgrest.rpc
 
 @Serializable
 data class Holding(
@@ -21,6 +23,42 @@ data class Holding(
 data class Wallet(
     @SerialName("user_id") val userId: String,
     val balance: Double
+)
+
+@Serializable
+data class BuyParams(
+    @SerialName("p_symbol") val symbol: String,
+    @SerialName("p_name") val name: String,
+    @SerialName("p_quantity") val quantity: Double,
+    @SerialName("p_price") val price: Double,
+    @SerialName("p_user_name") val userName: String
+)
+
+@Serializable
+data class SellParams(
+    @SerialName("p_symbol") val symbol: String,
+    @SerialName("p_quantity") val quantity: Double,
+    @SerialName("p_price") val price: Double
+)
+
+@Serializable
+data class Sip(
+    val id: String,
+    @SerialName("stock_symbol") val stockSymbol: String,
+    @SerialName("stock_name") val stockName: String,
+    @SerialName("monthly_amount") val monthlyAmount: Double,
+    @SerialName("step_up_percent") val stepUpPercent: Double,
+    @SerialName("next_run_date") val nextRunDate: String,
+    val status: String
+)
+
+@Serializable
+data class NewSip(
+    @SerialName("user_id") val userId: String,
+    @SerialName("stock_symbol") val stockSymbol: String,
+    @SerialName("stock_name") val stockName: String,
+    @SerialName("monthly_amount") val monthlyAmount: Double,
+    @SerialName("step_up_percent") val stepUpPercent: Double
 )
 
 object PortfolioRepository {
@@ -53,6 +91,27 @@ object PortfolioRepository {
                 purchasePrice = purchasePrice
             )
         )
+    }
+
+    suspend fun buyStock(symbol: String, name: String, quantity: Double, price: Double, userName: String){
+        client.postgrest.rpc("buy_stock", BuyParams(symbol, name, quantity, price, userName))
+    }
+
+    suspend fun sellStock(symbol: String, quantity: Double, price: Double){
+        client.postgrest.rpc("sell_stock", SellParams(symbol, quantity, price))
+    }
+
+    suspend fun getActiveSips(): List<Sip> =
+        client.from("sips").select { filter { eq("status", "active") } }.decodeList<Sip>()
+
+    suspend fun createSip(symbol: String, name: String, amount: Double, stepUpPercent: Double){
+        client.from("sips").insert(NewSip(userId, symbol, name, amount, stepUpPercent))
+    }
+
+    suspend fun cancelSip(id: String) {
+        client.from("sips").update({ set("status", "cancelled") }) {
+            filter { eq("id", id) }
+        }
     }
 
 }
