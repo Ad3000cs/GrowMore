@@ -61,6 +61,11 @@ data class NewSip(
     @SerialName("step_up_percent") val stepUpPercent: Double
 )
 
+@Serializable
+data class AmountParams(
+    @SerialName("p_amount") val amount: Double
+)
+
 object PortfolioRepository {
     private val client get() = SupabaseClient.client
     private val userId: String
@@ -112,6 +117,14 @@ object PortfolioRepository {
         client.from("sips").update({ set("status", "cancelled") }) {
             filter { eq("id", id) }
         }
+    }
+
+    suspend fun depositMoney(amount: Double) {
+        client.postgrest.rpc("deposit_money", AmountParams(amount))
+    }
+
+    suspend fun withdrawMoney(amount: Double) {
+        client.postgrest.rpc("withdraw_money", AmountParams(amount))
     }
 
 }

@@ -39,8 +39,8 @@ android {
         )
         buildConfigField(
             "String",
-            "ALPHA_VANTAGE_API_KEY",
-            "\"${localProperties.getProperty("ALPHA_VANTAGE_API_KEY", "")}\""
+            "TWELVE_DATA_API_KEY",
+            "\"${localProperties.getProperty("TWELVE_DATA_API_KEY", "")}\""
         )
     }
 
