@@ -102,7 +102,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="20dp"
-                android:hint="Amount ($)">
+                android:hint="Amount (USD)">
 
                 <com.google.android.material.textfield.TextInputEditText
                     android:id="@+id/wallet_amount_edit"

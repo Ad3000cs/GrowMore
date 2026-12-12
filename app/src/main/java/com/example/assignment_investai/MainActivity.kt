@@ -20,7 +20,9 @@ import android.net.Uri
 import android.view.LayoutInflater
 import android.widget.LinearLayout
 import androidx.core.view.GravityCompat
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
@@ -47,6 +49,7 @@ class MainActivity : AppCompatActivity() {
     // bar padding ourselves. This keeps headers from sliding under the status bar.
     override fun onContentChanged() {
         super.onContentChanged()
+        dashboardJob?.cancel()
 
         val root = findViewById<android.view.ViewGroup>(android.R.id.content).getChildAt(0) ?: return
         // DrawerLayout ignores its own padding, so pad its main content (first child) instead.
@@ -195,12 +198,15 @@ class MainActivity : AppCompatActivity() {
                 R.id.menu_invest -> showInvest()
                 R.id.menu_portfolio -> showPortfolio()
                 R.id.menu_add_money -> showWallet()
-                R.id.menu_settings -> showMessage("Settings selected")
+                R.id.menu_settings -> showSettings()
                 R.id.menu_ask_ai -> showMessage("Ask AI selected")
 
                 R.id.menu_logout -> {
                     lifecycleScope.launch {
                         SupabaseClient.client.auth.signOut()
+                        settings = null
+                        currencySymbol = "$"
+                        currencyRate = 1.0
                         showLogin()
                     }
                 }
@@ -217,6 +223,8 @@ class MainActivity : AppCompatActivity() {
         loadDashboardData()
     }
 
+    private var dashboardJob: Job? = null
+
     private fun loadDashboardData(){
         val loading = findViewById<android.widget.ProgressBar>(R.id.stocks_loading)
         val errorView = findViewById<android.widget.TextView>(R.id.market_error)
@@ -224,7 +232,12 @@ class MainActivity : AppCompatActivity() {
         loading.visibility = android.view.View.VISIBLE
         errorView.visibility = android.view.View.GONE
 
-        lifecycleScope.launch {
+        dashboardJob = lifecycleScope.launch {
+            ensurePreferences()
+            settings?.displayName?.takeIf { it.isNotBlank() }?.let {
+                findViewById<TextView>(R.id.dashboard_user_email).text = it
+            }
+
             // Step 1: wallet and holdings come from Supabase, so show them
             // even when the market data API is unavailable.
             var holdingRows: List<Holding> = emptyList()
@@ -232,8 +245,10 @@ class MainActivity : AppCompatActivity() {
                 val walletBalance = PortfolioRepository.getWalletBalance()
                 holdingRows = PortfolioRepository.getHoldings()
 
-                findViewById<android.widget.TextView>(R.id.wallet_balance).text = money(walletBalance)
-                findViewById<android.widget.TextView>(R.id.available_cash).text = money(walletBalance)
+                findViewById<android.widget.TextView>(R.id.wallet_balance).text = balance(walletBalance)
+                findViewById<android.widget.TextView>(R.id.available_cash).text = balance(walletBalance)
+            } catch (exception: CancellationException) {
+                throw exception
             } catch (exception: Exception) {
                 errorView.text = exception.message ?: "Could not load your wallet."
                 errorView.visibility = android.view.View.VISIBLE
@@ -265,13 +280,15 @@ class MainActivity : AppCompatActivity() {
                     quantity * (it.price - previousPrice)
                 }
 
-                findViewById<android.widget.TextView>(R.id.portfolio_value).text = money(portfolioValue)
-                findViewById<android.widget.TextView>(R.id.day_gain_loss).text = String.format(Locale.US, "Today: %s", moneyWithSign(dayGainLoss))
+                findViewById<android.widget.TextView>(R.id.portfolio_value).text = balance(portfolioValue)
+                findViewById<android.widget.TextView>(R.id.day_gain_loss).text = "Today: ${signedBalance(dayGainLoss)}"
 
+            } catch (exception: CancellationException) {
+                throw exception
             } catch (exception: Exception) {
                 // Fall back to what the user paid, since live prices are unavailable.
                 val costBasis = holdingRows.sumOf { it.quantity * it.purchasePrice }
-                findViewById<android.widget.TextView>(R.id.portfolio_value).text = money(costBasis)
+                findViewById<android.widget.TextView>(R.id.portfolio_value).text = balance(costBasis)
                 findViewById<android.widget.TextView>(R.id.day_gain_loss).text = "Live prices unavailable"
 
                 // Don't show the raw API message; it can contain the API key.
@@ -416,13 +433,14 @@ class MainActivity : AppCompatActivity() {
     private fun refreshInvestData() {
         lifecycleScope.launch {
             try {
+                ensurePreferences()
                 investWallet = PortfolioRepository.getWalletBalance()
                 ownedQuantities = PortfolioRepository.getHoldings()
                     .groupBy { it.stockSymbol }
                     .mapValues { (_, rows) -> rows.sumOf { it.quantity } }
 
                 findViewById<TextView>(R.id.invest_wallet).text =
-                    "Wallet balance: ${money(investWallet)}"
+                    "Wallet balance: ${balance(investWallet)}"
 
                 val dropdown = findViewById<MaterialAutoCompleteTextView>(R.id.sell_symbol_dropdown)
                 dropdown.setAdapter(
@@ -525,7 +543,7 @@ class MainActivity : AppCompatActivity() {
 
                 if (isBuy && total > investWallet) {
                     showMessage(
-                        "Insufficient wallet balance. Need ${money(total)}, you have ${money(investWallet)}."
+                        "Insufficient wallet balance for this ${usd(total)} purchase."
                     )
                     return@launch
                 }
@@ -534,13 +552,13 @@ class MainActivity : AppCompatActivity() {
                 MaterialAlertDialogBuilder(this@MainActivity)
                     .setTitle("Confirm $action")
                     .setMessage(
-                        "$action ${formatQuantity(quantity)} x $symbol at ${money(quote.price)}\n" +
-                            "Total: ${money(total)}\n\n" +
+                        "$action ${formatQuantity(quantity)} x $symbol at ${usd(quote.price)}\n" +
+                            "Total: ${usd(total)}\n\n" +
                             if (isBuy) "This is a mock payment from your wallet."
                             else "This is a mock sale; proceeds go to your wallet."
                     )
                     .setNegativeButton("Cancel", null)
-                    .setPositiveButton(if (isBuy) "Pay ${money(total)}" else "Sell") { _, _ ->
+                    .setPositiveButton(if (isBuy) "Pay ${usd(total)}" else "Sell") { _, _ ->
                         executeTrade(isBuy, symbol, quote.name, quantity, quote.price, onDone)
                     }
                     .show()
@@ -563,7 +581,8 @@ class MainActivity : AppCompatActivity() {
         lifecycleScope.launch {
             try {
                 if (isBuy) {
-                    val userName = SupabaseClient.client.auth.currentUserOrNull()?.email ?: "User"
+                    val userName = settings?.displayName?.takeIf { it.isNotBlank() }
+                        ?: SupabaseClient.client.auth.currentUserOrNull()?.email ?: "User"
                     PortfolioRepository.buyStock(symbol, name, quantity, price, userName)
                     showMessage("Bought ${formatQuantity(quantity)} x $symbol")
                 } else {
@@ -587,6 +606,11 @@ class MainActivity : AppCompatActivity() {
         val stepUpEdit = findViewById<TextInputEditText>(R.id.sip_step_up_edit)
         val stepUpSwitch = findViewById<MaterialSwitch>(R.id.sip_step_up_switch)
 
+        val durationInput = findViewById<TextInputLayout>(R.id.sip_duration_input)
+        val durationEdit = findViewById<TextInputEditText>(R.id.sip_duration_edit)
+        val durationUnit = findViewById<MaterialButtonToggleGroup>(R.id.sip_duration_unit)
+        durationUnit.check(R.id.sip_unit_months)
+
         stepUpSwitch.setOnCheckedChangeListener { _, checked ->
             stepUpInput.visibility = if (checked) View.VISIBLE else View.GONE
         }
@@ -595,6 +619,11 @@ class MainActivity : AppCompatActivity() {
             symbolInput.error = null
             amountInput.error = null
             stepUpInput.error = null
+            durationInput.error = null
+
+            val inYears = durationUnit.checkedButtonId == R.id.sip_unit_years
+            val duration = durationEdit.text?.toString()?.toIntOrNull()
+            val months = duration?.let { it.toLong() * if (inYears) 12 else 1 }
 
             val symbol = symbolEdit.text?.toString()?.trim()?.uppercase().orEmpty()
             val amount = amountEdit.text?.toString()?.toDoubleOrNull()
@@ -616,6 +645,11 @@ class MainActivity : AppCompatActivity() {
                 stepUpInput.error = "Enter a percentage between 0 and 100"
                 return@setOnClickListener
             }
+            if (months == null || months < 1 || months > 480) {
+                durationInput.error =
+                    if (inYears) "Enter 1 to 40 years" else "Enter 1 to 480 months"
+                return@setOnClickListener
+            }
 
             lifecycleScope.launch {
                 try {
@@ -623,12 +657,14 @@ class MainActivity : AppCompatActivity() {
                         symbol,
                         knownStockNames[symbol] ?: symbol,
                         amount,
-                        stepUp
+                        stepUp,
+                        months.toInt()
                     )
                     showMessage("SIP started for $symbol")
                     symbolEdit.text = null
                     amountEdit.text = null
                     stepUpEdit.text = null
+                    durationEdit.text = null
                     stepUpSwitch.isChecked = false
                     refreshSips()
                 } catch (exception: Exception) {
@@ -650,7 +686,7 @@ class MainActivity : AppCompatActivity() {
             val row = LayoutInflater.from(this).inflate(R.layout.item_sip, container, false)
 
             row.findViewById<TextView>(R.id.sip_title).text =
-                "${sip.stockSymbol} · ${money(sip.monthlyAmount)} / month"
+                "${sip.stockSymbol} · ${usd(sip.monthlyAmount)} / month"
 
             val stepUpText = if (sip.stepUpPercent > 0) {
                 "Step-up +${formatQuantity(sip.stepUpPercent)}% yearly"
@@ -658,21 +694,57 @@ class MainActivity : AppCompatActivity() {
                 "Regular SIP"
             }
             row.findViewById<TextView>(R.id.sip_detail).text =
-                "$stepUpText · next: ${sip.nextRunDate}"
+                "$stepUpText · ${describeSipTerm(sip)}"
 
             row.findViewById<MaterialButton>(R.id.sip_cancel_button).setOnClickListener {
-                lifecycleScope.launch {
-                    try {
-                        PortfolioRepository.cancelSip(sip.id)
-                        refreshSips()
-                    } catch (exception: Exception) {
-                        showMessage(exception.message ?: "Could not cancel the SIP.")
-                    }
-                }
+                confirmStopSip(sip)
             }
 
             container.addView(row)
         }
+    }
+
+    // Duration, end date and planned total; SIPs without a duration run until stopped.
+    private fun describeSipTerm(sip: Sip): String {
+        val months = sip.durationMonths
+            ?: return "Until stopped\nNext: ${formatPurchaseDate(sip.nextRunDate)}"
+
+        val length = if (months % 12 == 0) {
+            "${months / 12} ${if (months == 12) "year" else "years"}"
+        } else {
+            "$months ${if (months == 1) "month" else "months"}"
+        }
+        // The first installment is a month after the start, so the last is N months after it.
+        val end = java.time.LocalDate.parse(sip.startDate).plusMonths(months.toLong())
+        // Step-up raises the monthly amount once every 12 installments.
+        val total = (0 until months).sumOf {
+            sip.monthlyAmount * Math.pow(1 + sip.stepUpPercent / 100, (it / 12).toDouble())
+        }
+
+        return "$length\nNext: ${formatPurchaseDate(sip.nextRunDate)} · " +
+            "Ends: ${formatPurchaseDate(end.toString())}\nPlanned total: ${usd(total)}"
+    }
+
+    private fun confirmStopSip(sip: Sip) {
+        MaterialAlertDialogBuilder(this)
+            .setTitle("Stop this SIP?")
+            .setMessage(
+                "${sip.stockSymbol} at ${usd(sip.monthlyAmount)} per month will be stopped. " +
+                    "Shares you already own are not affected."
+            )
+            .setNegativeButton("Keep it", null)
+            .setPositiveButton("Stop SIP") { _, _ ->
+                lifecycleScope.launch {
+                    try {
+                        PortfolioRepository.cancelSip(sip.id)
+                        showMessage("SIP stopped")
+                        refreshSips()
+                    } catch (exception: Exception) {
+                        showMessage("Could not stop the SIP.")
+                    }
+                }
+            }
+            .show()
     }
 
     // ---------------- Portfolio screen ----------------
@@ -698,15 +770,16 @@ class MainActivity : AppCompatActivity() {
 
         lifecycleScope.launch {
             try {
+                ensurePreferences()
                 val holdings = PortfolioRepository.getHoldings()
                     .sortedByDescending { it.purchaseDate }
 
                 val totalInvested = holdings.sumOf { it.quantity * it.purchasePrice }
-                findViewById<TextView>(R.id.portfolio_total_invested).text = money(totalInvested)
+                findViewById<TextView>(R.id.portfolio_total_invested).text = balance(totalInvested)
 
                 if (holdings.isEmpty()) {
-                    findViewById<TextView>(R.id.portfolio_total_value).text = money(0.0)
-                    findViewById<TextView>(R.id.portfolio_total_pl).text = money(0.0)
+                    findViewById<TextView>(R.id.portfolio_total_value).text = balance(0.0)
+                    findViewById<TextView>(R.id.portfolio_total_pl).text = balance(0.0)
                     message.text = "You don't own any stocks yet. Use Invest to buy your first one."
                     message.visibility = View.VISIBLE
                     return@launch
@@ -743,11 +816,11 @@ class MainActivity : AppCompatActivity() {
                     row.findViewById<TextView>(R.id.holding_symbol).text = symbol
                     row.findViewById<TextView>(R.id.holding_name).text = lots.first().stockName
                     row.findViewById<TextView>(R.id.holding_summary).text =
-                        "${formatQuantity(totalQuantity)} shares · avg ${money(averagePrice)}"
+                        "${formatQuantity(totalQuantity)} shares · avg ${balance(averagePrice)}"
                     row.findViewById<TextView>(R.id.holding_invested).text =
-                        "Purchase total ${money(invested)}"
+                        "Purchase total ${balance(invested)}"
                     row.findViewById<TextView>(R.id.holding_current_value).text =
-                        currentValue?.let { money(it) } ?: "--"
+                        currentValue?.let { balance(it) } ?: "--"
                     bindProfitLoss(
                         row.findViewById(R.id.holding_pl),
                         row.findViewById(R.id.holding_pl_percent),
@@ -769,9 +842,9 @@ class MainActivity : AppCompatActivity() {
                         lotRow.findViewById<TextView>(R.id.lot_date).text =
                             formatPurchaseDate(lot.purchaseDate)
                         lotRow.findViewById<TextView>(R.id.lot_detail).text =
-                            "${formatQuantity(lot.quantity)} shares × ${money(lot.purchasePrice)} = ${money(lotInvested)}"
+                            "${formatQuantity(lot.quantity)} shares × ${balance(lot.purchasePrice)} = ${balance(lotInvested)}"
                         lotRow.findViewById<TextView>(R.id.lot_value).text =
-                            lotValue?.let { money(it) } ?: "--"
+                            lotValue?.let { balance(it) } ?: "--"
                         bindProfitLoss(lotRow.findViewById(R.id.lot_pl), null, lotProfit, lotPercent)
 
                         lotsContainer.addView(lotRow)
@@ -793,8 +866,8 @@ class MainActivity : AppCompatActivity() {
                 if (holdings.all { it.stockSymbol in prices }) {
                     val totalValue = holdings.sumOf { it.quantity * prices.getValue(it.stockSymbol) }
                     val totalProfit = totalValue - totalInvested
-                    totalValueView.text = money(totalValue)
-                    totalPlView.text = moneyWithSign(totalProfit)
+                    totalValueView.text = balance(totalValue)
+                    totalPlView.text = signedBalance(totalProfit)
                     totalPlView.setTextColor(
                         if (totalProfit >= 0) Color.rgb(8, 115, 92) else Color.rgb(190, 55, 55)
                     )
@@ -833,11 +906,11 @@ class MainActivity : AppCompatActivity() {
         val percentText = String.format(Locale.US, "%+.2f%%", percent)
         amountView.setTextColor(color)
         if (percentView != null) {
-            amountView.text = moneyWithSign(profit)
+            amountView.text = signedBalance(profit)
             percentView.text = percentText
             percentView.setTextColor(color)
         } else {
-            amountView.text = "${moneyWithSign(profit)} ($percentText)"
+            amountView.text = "${signedBalance(profit)} ($percentText)"
         }
     }
 
@@ -897,11 +970,12 @@ class MainActivity : AppCompatActivity() {
                 return@setOnClickListener
             }
             if (amount > 100_000) {
-                amountInput.error = "Maximum is ${money(100_000.0)} per transaction"
+                amountInput.error = "Maximum is ${usd(100_000.0)} per transaction"
                 return@setOnClickListener
             }
             if (!adding && amount > walletScreenBalance) {
-                amountInput.error = "You can withdraw up to ${money(walletScreenBalance)}"
+                amountInput.error = if (hideBalances) "That is more than your balance"
+                    else "You can withdraw up to ${usd(walletScreenBalance)}"
                 return@setOnClickListener
             }
 
@@ -914,8 +988,9 @@ class MainActivity : AppCompatActivity() {
     private fun refreshWalletBalance() {
         lifecycleScope.launch {
             try {
+                ensurePreferences()
                 walletScreenBalance = PortfolioRepository.getWalletBalance()
-                findViewById<TextView>(R.id.wallet_screen_balance).text = money(walletScreenBalance)
+                findViewById<TextView>(R.id.wallet_screen_balance).text = balance(walletScreenBalance)
             } catch (exception: Exception) {
                 showMessage(exception.message ?: "Could not load your wallet.")
             }
@@ -925,24 +1000,24 @@ class MainActivity : AppCompatActivity() {
     private fun confirmWalletTransaction(adding: Boolean, amount: Double, onDone: () -> Unit) {
         val title = if (adding) "Confirm payment" else "Confirm withdrawal"
         val message = if (adding) {
-            "Pay ${money(amount)} to add to your wallet.\n\nThis is a mock payment, no real money is charged."
+            "Pay ${usd(amount)} to add to your wallet.\n\nThis is a mock payment, no real money is charged."
         } else {
-            "Withdraw ${money(amount)} to your bank account.\n\nThis is a mock withdrawal, no real money is sent."
+            "Withdraw ${usd(amount)} to your bank account.\n\nThis is a mock withdrawal, no real money is sent."
         }
 
         MaterialAlertDialogBuilder(this)
             .setTitle(title)
             .setMessage(message)
             .setNegativeButton("Cancel", null)
-            .setPositiveButton(if (adding) "Pay ${money(amount)}" else "Withdraw") { _, _ ->
+            .setPositiveButton(if (adding) "Pay ${usd(amount)}" else "Withdraw") { _, _ ->
                 lifecycleScope.launch {
                     try {
                         if (adding) {
                             PortfolioRepository.depositMoney(amount)
-                            showMessage("${money(amount)} added to your wallet")
+                            showMessage("${usd(amount)} added to your wallet")
                         } else {
                             PortfolioRepository.withdrawMoney(amount)
-                            showMessage("${money(amount)} withdrawn")
+                            showMessage("${usd(amount)} withdrawn")
                         }
                         onDone()
                         refreshWalletBalance()
@@ -954,13 +1029,259 @@ class MainActivity : AppCompatActivity() {
             .show()
     }
 
-    private fun money(value: Double): String {
-        return String.format(Locale.US, "$%,.2f", value)
+    // ---------------- Preferences ----------------
+
+    private val currencySymbols = linkedMapOf("USD" to "$", "INR" to "₹", "EUR" to "€", "GBP" to "£")
+
+    private var settings: UserSettings? = null
+    private var currencySymbol = "$"
+    private var currencyRate = 1.0
+
+    private val hideBalances get() = settings?.hideBalances == true
+
+    // Loads the user's settings once per login. If it fails, defaults apply and we retry later.
+    private suspend fun ensurePreferences() {
+        try {
+            val loaded = settings ?: PortfolioRepository.getSettings().also { settings = it }
+            if (loaded.currency != "USD" && currencySymbol != currencySymbols[loaded.currency]) {
+                applyCurrency(loaded.currency)
+            }
+        } catch (exception: CancellationException) {
+            throw exception
+        } catch (exception: Exception) {
+            android.util.Log.w("Settings", "Could not load settings: ${exception.javaClass.simpleName}")
+        }
     }
 
-    private fun moneyWithSign(value: Double): String {
-        return String.format(Locale.US, "$%+.2f", value)
+    // Falls back to USD if the exchange rate can't be fetched.
+    private suspend fun applyCurrency(currency: String): Boolean {
+        currencySymbol = "$"
+        currencyRate = 1.0
+        if (currency == "USD") return true
+
+        return try {
+            currencyRate = withContext(Dispatchers.IO) { fetchUsdRate(currency) }
+            currencySymbol = currencySymbols.getValue(currency)
+            true
+        } catch (exception: CancellationException) {
+            throw exception
+        } catch (exception: Exception) {
+            false
+        }
     }
+
+    // Costs 1 Twelve Data credit.
+    private fun fetchUsdRate(currency: String): Double {
+        val url = URL(
+            Uri.parse("https://api.twelvedata.com/exchange_rate")
+                .buildUpon()
+                .appendQueryParameter("symbol", "USD/$currency")
+                .appendQueryParameter("apikey", BuildConfig.TWELVE_DATA_API_KEY)
+                .build()
+                .toString()
+        )
+        val connection = url.openConnection() as HttpURLConnection
+        connection.connectTimeout = 10_000
+        connection.readTimeout = 10_000
+        try {
+            val response = connection.inputStream.bufferedReader().use { it.readText() }
+            return JSONObject(response).getDouble("rate")
+        } finally {
+            connection.disconnect()
+        }
+    }
+
+    // ---------------- Settings screen ----------------
+
+    private fun showSettings() {
+        setContentView(R.layout.settings)
+
+        findViewById<android.widget.ImageButton>(R.id.settings_back_button).setOnClickListener {
+            showDashboard()
+        }
+
+        val email = SupabaseClient.client.auth.currentUserOrNull()?.email.orEmpty()
+        findViewById<TextView>(R.id.settings_email).text = email
+        findViewById<TextView>(R.id.settings_version).text = "InvestAI version ${BuildConfig.VERSION_NAME}"
+
+        val nameEdit = findViewById<TextInputEditText>(R.id.settings_name_edit)
+        val currencyView = findViewById<MaterialAutoCompleteTextView>(R.id.settings_currency)
+        val hideSwitch = findViewById<MaterialSwitch>(R.id.settings_hide_balances)
+        val saveButton = findViewById<MaterialButton>(R.id.settings_save_button)
+
+        currencyView.setAdapter(
+            ArrayAdapter(this, android.R.layout.simple_list_item_1, currencySymbols.keys.toList())
+        )
+
+        // Save stays disabled until the stored values load, so defaults can't overwrite them.
+        lifecycleScope.launch {
+            ensurePreferences()
+            val current = settings
+            if (current == null) {
+                showMessage("Could not load your settings.")
+                return@launch
+            }
+            nameEdit.setText(current.displayName)
+            currencyView.setText(current.currency, false)
+            hideSwitch.isChecked = current.hideBalances
+            saveButton.isEnabled = true
+        }
+
+        saveButton.setOnClickListener {
+            saveButton.isEnabled = false
+            lifecycleScope.launch {
+                try {
+                    val saved = PortfolioRepository.saveSettings(
+                        nameEdit.text?.toString()?.trim().orEmpty(),
+                        currencyView.text.toString(),
+                        hideSwitch.isChecked
+                    )
+                    settings = saved
+                    if (applyCurrency(saved.currency)) {
+                        showMessage("Settings saved")
+                    } else {
+                        showMessage("Saved, but the exchange rate is unavailable. Showing USD for now.")
+                    }
+                } catch (exception: Exception) {
+                    showMessage("Could not save your settings.")
+                } finally {
+                    saveButton.isEnabled = true
+                }
+            }
+        }
+
+        setupPasswordChange(email)
+
+        findViewById<MaterialButton>(R.id.settings_reset_button).setOnClickListener {
+            confirmReset()
+        }
+
+        findViewById<MaterialButton>(R.id.settings_disclaimer_button).setOnClickListener {
+            showInfo(
+                "Disclaimer",
+                "InvestAI is a demo app. All money, payments and trades are simulated. " +
+                    "Nothing here is financial advice, and market data may be delayed or wrong."
+            )
+        }
+        findViewById<MaterialButton>(R.id.settings_privacy_button).setOnClickListener {
+            showInfo(
+                "Privacy",
+                "Your email, settings, wallet, holdings and SIPs are stored in Supabase. " +
+                    "Stock symbols and currency codes are sent to Twelve Data to fetch prices."
+            )
+        }
+        findViewById<MaterialButton>(R.id.settings_terms_button).setOnClickListener {
+            showInfo(
+                "Terms of use",
+                "This app is for demonstration only and is provided as is, without warranty. " +
+                    "Do not rely on it for real investment decisions."
+            )
+        }
+    }
+
+    private fun setupPasswordChange(email: String) {
+        val currentInput = findViewById<TextInputLayout>(R.id.settings_current_password_input)
+        val newInput = findViewById<TextInputLayout>(R.id.settings_new_password_input)
+        val confirmInput = findViewById<TextInputLayout>(R.id.settings_confirm_password_input)
+        val currentEdit = findViewById<TextInputEditText>(R.id.settings_current_password_edit)
+        val newEdit = findViewById<TextInputEditText>(R.id.settings_new_password_edit)
+        val confirmEdit = findViewById<TextInputEditText>(R.id.settings_confirm_password_edit)
+        val button = findViewById<MaterialButton>(R.id.settings_password_button)
+
+        button.setOnClickListener {
+            currentInput.error = null
+            newInput.error = null
+            confirmInput.error = null
+
+            val current = currentEdit.text?.toString().orEmpty()
+            val new = newEdit.text?.toString().orEmpty()
+
+            if (current.isBlank()) {
+                currentInput.error = "Enter your current password"
+                return@setOnClickListener
+            }
+            if (new.length < 6) {
+                newInput.error = "Use at least 6 characters"
+                return@setOnClickListener
+            }
+            if (new != confirmEdit.text?.toString().orEmpty()) {
+                confirmInput.error = getString(R.string.auth_passwords_mismatch)
+                return@setOnClickListener
+            }
+
+            button.isEnabled = false
+            lifecycleScope.launch {
+                try {
+                    // Signing in again proves the person holding the phone knows the password.
+                    try {
+                        SupabaseClient.client.auth.signInWith(Email) {
+                            this.email = email
+                            this.password = current
+                        }
+                    } catch (exception: Exception) {
+                        currentInput.error = "Couldn't verify your current password"
+                        return@launch
+                    }
+                    SupabaseClient.client.auth.updateUser { password = new }
+                    currentEdit.text = null
+                    newEdit.text = null
+                    confirmEdit.text = null
+                    showMessage("Password changed")
+                } catch (exception: Exception) {
+                    showMessage("Could not change the password. Try a different one.")
+                } finally {
+                    button.isEnabled = true
+                }
+            }
+        }
+    }
+
+    private fun confirmReset() {
+        MaterialAlertDialogBuilder(this)
+            .setTitle("Reset demo data?")
+            .setMessage(
+                "This deletes all your holdings and SIPs and sets your wallet to ${usd(2500.0)}. " +
+                    "It can't be undone."
+            )
+            .setNegativeButton("Cancel", null)
+            .setPositiveButton("Reset") { _, _ ->
+                lifecycleScope.launch {
+                    try {
+                        PortfolioRepository.resetDemoData()
+                        showMessage("Demo data reset")
+                    } catch (exception: Exception) {
+                        showMessage("Could not reset your data.")
+                    }
+                }
+            }
+            .show()
+    }
+
+    private fun showInfo(title: String, message: String) {
+        MaterialAlertDialogBuilder(this)
+            .setTitle(title)
+            .setMessage(message)
+            .setPositiveButton("Close", null)
+            .show()
+    }
+
+    // ---------------- Formatting ----------------
+
+    // Transactions are always in USD.
+    private fun usd(value: Double): String = String.format(Locale.US, "$%,.2f", value)
+
+    // Converted into the user's display currency.
+    private fun money(value: Double): String =
+        String.format(Locale.US, "%s%,.2f", currencySymbol, value * currencyRate)
+
+    private fun moneyWithSign(value: Double): String =
+        (if (value >= 0) "+" else "-") + money(kotlin.math.abs(value))
+
+    // For the user's own amounts, which "Hide balances" masks.
+    private fun balance(value: Double): String = if (hideBalances) "••••" else money(value)
+
+    private fun signedBalance(value: Double): String =
+        if (hideBalances) "••••" else moneyWithSign(value)
 
     private fun showMessage(message: String) {
         android.widget.Toast.makeText(

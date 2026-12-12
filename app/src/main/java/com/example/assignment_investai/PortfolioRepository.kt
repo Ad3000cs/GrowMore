@@ -49,7 +49,9 @@ data class Sip(
     @SerialName("monthly_amount") val monthlyAmount: Double,
     @SerialName("step_up_percent") val stepUpPercent: Double,
     @SerialName("next_run_date") val nextRunDate: String,
-    val status: String
+    val status: String,
+    @SerialName("start_date") val startDate: String,
+    @SerialName("duration_months") val durationMonths: Int? = null
 )
 
 @Serializable
@@ -58,12 +60,22 @@ data class NewSip(
     @SerialName("stock_symbol") val stockSymbol: String,
     @SerialName("stock_name") val stockName: String,
     @SerialName("monthly_amount") val monthlyAmount: Double,
-    @SerialName("step_up_percent") val stepUpPercent: Double
+    @SerialName("step_up_percent") val stepUpPercent: Double,
+    @SerialName("duration_months") val durationMonths: Int
 )
 
 @Serializable
 data class AmountParams(
     @SerialName("p_amount") val amount: Double
+)
+
+// No default values, so every column is always sent on upsert.
+@Serializable
+data class UserSettings(
+    @SerialName("user_id") val userId: String,
+    @SerialName("display_name") val displayName: String,
+    val currency: String,
+    @SerialName("hide_balances") val hideBalances: Boolean
 )
 
 object PortfolioRepository {
@@ -109,14 +121,28 @@ object PortfolioRepository {
     suspend fun getActiveSips(): List<Sip> =
         client.from("sips").select { filter { eq("status", "active") } }.decodeList<Sip>()
 
-    suspend fun createSip(symbol: String, name: String, amount: Double, stepUpPercent: Double){
-        client.from("sips").insert(NewSip(userId, symbol, name, amount, stepUpPercent))
+    suspend fun createSip(symbol: String, name: String, amount: Double, stepUpPercent: Double, durationMonths: Int){
+        client.from("sips").insert(NewSip(userId, symbol, name, amount, stepUpPercent, durationMonths))
     }
 
     suspend fun cancelSip(id: String) {
         client.from("sips").update({ set("status", "cancelled") }) {
             filter { eq("id", id) }
         }
+    }
+
+    suspend fun getSettings(): UserSettings =
+        client.from("user_settings").select().decodeSingleOrNull<UserSettings>()
+            ?: UserSettings(userId, "", "USD", false)
+
+    suspend fun saveSettings(displayName: String, currency: String, hideBalances: Boolean): UserSettings {
+        val settings = UserSettings(userId, displayName, currency, hideBalances)
+        client.from("user_settings").upsert(settings)
+        return settings
+    }
+
+    suspend fun resetDemoData() {
+        client.postgrest.rpc("reset_demo_data")
     }
 
     suspend fun depositMoney(amount: Double) {
