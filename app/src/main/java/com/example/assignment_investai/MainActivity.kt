@@ -36,12 +36,52 @@ import com.google.android.material.textfield.MaterialAutoCompleteTextView
 
 class UnknownSymbolException(symbol: String) : Exception("No market data found for $symbol")
 
+private const val KEY_SCREEN = "current_screen"
+private const val SCREEN_LOGIN = "login"
+private const val SCREEN_DASHBOARD = "dashboard"
+private const val SCREEN_INVEST = "invest"
+private const val SCREEN_PORTFOLIO = "portfolio"
+private const val SCREEN_WALLET = "wallet"
+private const val SCREEN_SETTINGS = "settings"
+
 class MainActivity : AppCompatActivity() {
+    private var currentScreen = SCREEN_LOGIN
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         setContentView(R.layout.activity_main)
         setupLoginScreen()
+        restoreSession(savedInstanceState?.getString(KEY_SCREEN))
+    }
+
+    // Android recreates the activity on rotation, so remember which screen was open.
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        outState.putString(KEY_SCREEN, currentScreen)
+    }
+
+    // If the user is already signed in, skip Login and reopen the screen they were on.
+    private fun restoreSession(savedScreen: String?) {
+        val loginRoot = findViewById<View>(R.id.main)
+        loginRoot.visibility = View.INVISIBLE // avoids a flash of the login form
+        currentScreen = savedScreen ?: SCREEN_LOGIN
+
+        lifecycleScope.launch {
+            SupabaseClient.client.auth.awaitInitialization()
+            if (SupabaseClient.client.auth.currentSessionOrNull() == null) {
+                currentScreen = SCREEN_LOGIN
+                loginRoot.visibility = View.VISIBLE
+                return@launch
+            }
+            when (savedScreen) {
+                SCREEN_INVEST -> showInvest()
+                SCREEN_PORTFOLIO -> showPortfolio()
+                SCREEN_WALLET -> showWallet()
+                SCREEN_SETTINGS -> showSettings()
+                else -> showDashboard()
+            }
+        }
     }
 
     // Runs after every setContentView(). Android doesn't reliably re-dispatch window insets
@@ -182,6 +222,7 @@ class MainActivity : AppCompatActivity() {
     )
 
     private fun showDashboard(){
+        currentScreen = SCREEN_DASHBOARD
         setContentView(R.layout.dashboard)
 
         val drawer = findViewById<androidx.drawerlayout.widget.DrawerLayout>(
@@ -405,6 +446,7 @@ class MainActivity : AppCompatActivity() {
         else String.format(Locale.US, "%.4f", value).trimEnd('0').trimEnd('.')
 
     private fun showInvest() {
+        currentScreen = SCREEN_INVEST
         setContentView(R.layout.invest)
 
         findViewById<android.widget.ImageButton>(R.id.invest_back_button).setOnClickListener {
@@ -750,6 +792,7 @@ class MainActivity : AppCompatActivity() {
     // ---------------- Portfolio screen ----------------
 
     private fun showPortfolio() {
+        currentScreen = SCREEN_PORTFOLIO
         setContentView(R.layout.portfolio)
 
         findViewById<android.widget.ImageButton>(R.id.portfolio_back_button).setOnClickListener {
@@ -927,6 +970,7 @@ class MainActivity : AppCompatActivity() {
     private var walletScreenBalance = 0.0
 
     private fun showWallet() {
+        currentScreen = SCREEN_WALLET
         setContentView(R.layout.wallet)
 
         findViewById<android.widget.ImageButton>(R.id.wallet_back_button).setOnClickListener {
@@ -1094,6 +1138,7 @@ class MainActivity : AppCompatActivity() {
     // ---------------- Settings screen ----------------
 
     private fun showSettings() {
+        currentScreen = SCREEN_SETTINGS
         setContentView(R.layout.settings)
 
         findViewById<android.widget.ImageButton>(R.id.settings_back_button).setOnClickListener {
@@ -1292,6 +1337,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun showLogin() {
+        currentScreen = SCREEN_LOGIN
         setContentView(R.layout.activity_main)
         setupLoginScreen()
     }
