@@ -1,6 +1,10 @@
 package com.example.assignment_investai
 
 import android.os.Bundle
+import com.example.assignment_investai.AppPreferences.balance
+import com.example.assignment_investai.AppPreferences.money
+import com.example.assignment_investai.AppPreferences.signedBalance
+import com.example.assignment_investai.AppPreferences.usd
 import android.view.View
 import android.widget.TextView
 import androidx.activity.enableEdgeToEdge
@@ -68,7 +72,10 @@ class MainActivity : AppCompatActivity() {
 
     fun openDashboard() = navigate(R.id.action_login_to_dashboard)
 
-    fun openLogin() = navigate(R.id.action_global_logout)
+    fun openLogin() {
+        AppPreferences.reset()
+        navigate(R.id.action_global_logout)
+    }
 
     private fun goBack() {
         navController.popBackStack()
@@ -207,9 +214,6 @@ class MainActivity : AppCompatActivity() {
                 R.id.menu_logout -> {
                     lifecycleScope.launch {
                         SupabaseClient.client.auth.signOut()
-                        settings = null
-                        currencySymbol = "$"
-                        currencyRate = 1.0
                         openLogin()
                     }
                 }
@@ -239,8 +243,8 @@ class MainActivity : AppCompatActivity() {
         errorView.visibility = android.view.View.GONE
 
         dashboardJob = lifecycleScope.launch {
-            ensurePreferences()
-            settings?.displayName?.takeIf { it.isNotBlank() }?.let {
+            AppPreferences.ensureLoaded()
+            AppPreferences.settings?.displayName?.takeIf { it.isNotBlank() }?.let {
                 findViewById<TextView>(R.id.dashboard_user_email).text = it
             }
 
@@ -437,7 +441,7 @@ class MainActivity : AppCompatActivity() {
     private fun refreshInvestData() {
         lifecycleScope.launch {
             try {
-                ensurePreferences()
+                AppPreferences.ensureLoaded()
                 investWallet = PortfolioRepository.getWalletBalance()
                 ownedQuantities = PortfolioRepository.getHoldings()
                     .groupBy { it.stockSymbol }
@@ -585,7 +589,7 @@ class MainActivity : AppCompatActivity() {
         lifecycleScope.launch {
             try {
                 if (isBuy) {
-                    val userName = settings?.displayName?.takeIf { it.isNotBlank() }
+                    val userName = AppPreferences.settings?.displayName?.takeIf { it.isNotBlank() }
                         ?: SupabaseClient.client.auth.currentUserOrNull()?.email ?: "User"
                     PortfolioRepository.buyStock(symbol, name, quantity, price, userName)
                     showMessage("Bought ${formatQuantity(quantity)} x $symbol")
@@ -772,7 +776,7 @@ class MainActivity : AppCompatActivity() {
 
         lifecycleScope.launch {
             try {
-                ensurePreferences()
+                AppPreferences.ensureLoaded()
                 val holdings = PortfolioRepository.getHoldings()
                     .sortedByDescending { it.purchaseDate }
 
@@ -924,173 +928,6 @@ class MainActivity : AppCompatActivity() {
         date
     }
 
-    // ---------------- Wallet screen ----------------
-
-    private var walletScreenBalance = 0.0
-
-    fun bindWallet() {
-        findViewById<android.widget.ImageButton>(R.id.wallet_back_button).setOnClickListener {
-            goBack()
-        }
-
-        val toggle = findViewById<MaterialButtonToggleGroup>(R.id.wallet_mode_toggle)
-        val submit = findViewById<MaterialButton>(R.id.wallet_submit_button)
-        val quickAmounts = findViewById<View>(R.id.wallet_quick_amounts)
-        val amountInput = findViewById<TextInputLayout>(R.id.wallet_amount_input)
-        val amountEdit = findViewById<TextInputEditText>(R.id.wallet_amount_edit)
-
-        toggle.addOnButtonCheckedListener { _, checkedId, isChecked ->
-            if (!isChecked) return@addOnButtonCheckedListener
-            val adding = checkedId == R.id.wallet_mode_add
-            submit.text = if (adding) "Add money" else "Withdraw"
-            quickAmounts.visibility = if (adding) View.VISIBLE else View.GONE
-            amountInput.error = null
-        }
-        toggle.check(R.id.wallet_mode_add)
-
-        mapOf(
-            R.id.quick_100 to "100",
-            R.id.quick_500 to "500",
-            R.id.quick_1000 to "1000"
-        ).forEach { (buttonId, amount) ->
-            findViewById<MaterialButton>(buttonId).setOnClickListener {
-                amountEdit.setText(amount)
-            }
-        }
-
-        submit.setOnClickListener {
-            amountInput.error = null
-
-            val adding = toggle.checkedButtonId == R.id.wallet_mode_add
-            val amount = amountEdit.text?.toString()?.toDoubleOrNull()
-                ?.let { Math.round(it * 100) / 100.0 }
-
-            if (amount == null || amount <= 0) {
-                amountInput.error = "Enter a valid amount"
-                return@setOnClickListener
-            }
-            if (amount > 100_000) {
-                amountInput.error = "Maximum is ${usd(100_000.0)} per transaction"
-                return@setOnClickListener
-            }
-            if (!adding && amount > walletScreenBalance) {
-                amountInput.error = if (hideBalances) "That is more than your balance"
-                    else "You can withdraw up to ${usd(walletScreenBalance)}"
-                return@setOnClickListener
-            }
-
-            confirmWalletTransaction(adding, amount) { amountEdit.text = null }
-        }
-
-        refreshWalletBalance()
-    }
-
-    private fun refreshWalletBalance() {
-        lifecycleScope.launch {
-            try {
-                ensurePreferences()
-                walletScreenBalance = PortfolioRepository.getWalletBalance()
-                findViewById<TextView>(R.id.wallet_screen_balance).text = balance(walletScreenBalance)
-            } catch (exception: Exception) {
-                showMessage(exception.message ?: "Could not load your wallet.")
-            }
-        }
-    }
-
-    private fun confirmWalletTransaction(adding: Boolean, amount: Double, onDone: () -> Unit) {
-        val title = if (adding) "Confirm payment" else "Confirm withdrawal"
-        val message = if (adding) {
-            "Pay ${usd(amount)} to add to your wallet.\n\nThis is a mock payment, no real money is charged."
-        } else {
-            "Withdraw ${usd(amount)} to your bank account.\n\nThis is a mock withdrawal, no real money is sent."
-        }
-
-        MaterialAlertDialogBuilder(this)
-            .setTitle(title)
-            .setMessage(message)
-            .setNegativeButton("Cancel", null)
-            .setPositiveButton(if (adding) "Pay ${usd(amount)}" else "Withdraw") { _, _ ->
-                lifecycleScope.launch {
-                    try {
-                        if (adding) {
-                            PortfolioRepository.depositMoney(amount)
-                            showMessage("${usd(amount)} added to your wallet")
-                        } else {
-                            PortfolioRepository.withdrawMoney(amount)
-                            showMessage("${usd(amount)} withdrawn")
-                        }
-                        onDone()
-                        refreshWalletBalance()
-                    } catch (exception: Exception) {
-                        showMessage(exception.message ?: "Transaction failed.")
-                    }
-                }
-            }
-            .show()
-    }
-
-    // ---------------- Preferences ----------------
-
-    private val currencySymbols = linkedMapOf("USD" to "$", "INR" to "₹", "EUR" to "€", "GBP" to "£")
-
-    private var settings: UserSettings? = null
-    private var currencySymbol = "$"
-    private var currencyRate = 1.0
-
-    private val hideBalances get() = settings?.hideBalances == true
-
-    // Loads the user's settings once per login. If it fails, defaults apply and we retry later.
-    private suspend fun ensurePreferences() {
-        try {
-            val loaded = settings ?: PortfolioRepository.getSettings().also { settings = it }
-            if (loaded.currency != "USD" && currencySymbol != currencySymbols[loaded.currency]) {
-                applyCurrency(loaded.currency)
-            }
-        } catch (exception: CancellationException) {
-            throw exception
-        } catch (exception: Exception) {
-            android.util.Log.w("Settings", "Could not load settings: ${exception.javaClass.simpleName}")
-        }
-    }
-
-    // Falls back to USD if the exchange rate can't be fetched.
-    private suspend fun applyCurrency(currency: String): Boolean {
-        currencySymbol = "$"
-        currencyRate = 1.0
-        if (currency == "USD") return true
-
-        return try {
-            currencyRate = withContext(Dispatchers.IO) { fetchUsdRate(currency) }
-            currencySymbol = currencySymbols.getValue(currency)
-            true
-        } catch (exception: CancellationException) {
-            throw exception
-        } catch (exception: Exception) {
-            false
-        }
-    }
-
-    // Costs 1 Twelve Data credit.
-    private fun fetchUsdRate(currency: String): Double {
-        val url = URL(
-            Uri.parse("https://api.twelvedata.com/exchange_rate")
-                .buildUpon()
-                .appendQueryParameter("symbol", "USD/$currency")
-                .appendQueryParameter("apikey", BuildConfig.TWELVE_DATA_API_KEY)
-                .build()
-                .toString()
-        )
-        val connection = url.openConnection() as HttpURLConnection
-        connection.connectTimeout = 10_000
-        connection.readTimeout = 10_000
-        try {
-            val response = connection.inputStream.bufferedReader().use { it.readText() }
-            return JSONObject(response).getDouble("rate")
-        } finally {
-            connection.disconnect()
-        }
-    }
-
     // ---------------- Settings screen ----------------
 
     fun bindSettings() {
@@ -1108,13 +945,13 @@ class MainActivity : AppCompatActivity() {
         val saveButton = findViewById<MaterialButton>(R.id.settings_save_button)
 
         currencyView.setAdapter(
-            ArrayAdapter(this, android.R.layout.simple_list_item_1, currencySymbols.keys.toList())
+            ArrayAdapter(this, android.R.layout.simple_list_item_1, AppPreferences.currencySymbols.keys.toList())
         )
 
         // Save stays disabled until the stored values load, so defaults can't overwrite them.
         lifecycleScope.launch {
-            ensurePreferences()
-            val current = settings
+            AppPreferences.ensureLoaded()
+            val current = AppPreferences.settings
             if (current == null) {
                 showMessage("Could not load your settings.")
                 return@launch
@@ -1134,8 +971,8 @@ class MainActivity : AppCompatActivity() {
                         currencyView.text.toString(),
                         hideSwitch.isChecked
                     )
-                    settings = saved
-                    if (applyCurrency(saved.currency)) {
+                    AppPreferences.settings = saved
+                    if (AppPreferences.applyCurrency(saved.currency)) {
                         showMessage("Settings saved")
                     } else {
                         showMessage("Saved, but the exchange rate is unavailable. Showing USD for now.")
@@ -1262,24 +1099,6 @@ class MainActivity : AppCompatActivity() {
             .setPositiveButton("Close", null)
             .show()
     }
-
-    // ---------------- Formatting ----------------
-
-    // Transactions are always in USD.
-    private fun usd(value: Double): String = String.format(Locale.US, "$%,.2f", value)
-
-    // Converted into the user's display currency.
-    private fun money(value: Double): String =
-        String.format(Locale.US, "%s%,.2f", currencySymbol, value * currencyRate)
-
-    private fun moneyWithSign(value: Double): String =
-        (if (value >= 0) "+" else "-") + money(kotlin.math.abs(value))
-
-    // For the user's own amounts, which "Hide balances" masks.
-    private fun balance(value: Double): String = if (hideBalances) "••••" else money(value)
-
-    private fun signedBalance(value: Double): String =
-        if (hideBalances) "••••" else moneyWithSign(value)
 
     private fun showMessage(message: String) {
         android.widget.Toast.makeText(
