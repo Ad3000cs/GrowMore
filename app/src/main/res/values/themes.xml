@@ -6,6 +6,16 @@
         <item name="colorPrimary">@color/invest_green</item>
         <item name="colorOnPrimary">@color/white</item>
         <item name="colorSurface">@color/invest_surface</item>
+        <item name="colorSecondary">@color/invest_green</item>
+        <item name="colorSecondaryContainer">@color/invest_mint</item>
+        <item name="colorOnSecondaryContainer">@color/invest_green_dark</item>
+        <item name="colorOnSurface">@color/invest_ink</item>
+        <item name="colorOnSurfaceVariant">@color/invest_muted</item>
+        <item name="colorSurfaceVariant">@color/invest_border</item>
+        <item name="colorOutline">@color/invest_muted</item>
+        <item name="colorSurfaceContainer">@color/white</item>
+        <item name="colorSurfaceContainerHigh">@color/white</item>
+        <item name="colorSurfaceContainerHighest">@color/invest_border</item>
         <item name="android:navigationBarColor">@color/invest_surface</item>
         <item name="android:statusBarColor">@color/invest_surface</item>
         <item name="android:windowLightStatusBar">true</item>

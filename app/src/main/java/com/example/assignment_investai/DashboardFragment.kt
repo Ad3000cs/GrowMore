@@ -6,6 +6,7 @@ import android.widget.Toast
 import androidx.core.view.isVisible
 import androidx.fragment.app.viewModels
 import androidx.recyclerview.widget.RecyclerView
+import java.time.LocalTime
 
 class DashboardFragment : ScreenFragment(R.layout.dashboard) {
     private val viewModel: DashboardViewModel by viewModels()
@@ -24,15 +25,22 @@ class DashboardFragment : ScreenFragment(R.layout.dashboard) {
         viewModel.refreshIfStale()
     }
 
+    private fun greeting(): Int = when (dayPart(LocalTime.now().hour)) {
+        DayPart.MORNING -> R.string.dashboard_good_morning
+        DayPart.AFTERNOON -> R.string.dashboard_good_afternoon
+        DayPart.EVENING -> R.string.dashboard_good_evening
+    }
+
     private fun render(view: View, state: DashboardState, stocks: StockAdapter) {
         fun text(id: Int, value: String) {
             view.findViewById<TextView>(id).text = value
         }
 
         val wallet = state.walletBalance?.let { AppPreferences.balance(it) } ?: "--"
+        text(R.id.dashboard_greeting, getString(greeting()))
         text(R.id.dashboard_user_email, state.name ?: getString(R.string.dashboard_overview))
         text(R.id.wallet_balance, wallet)
-        text(R.id.available_cash, wallet)
+        text(R.id.total_invested, state.totalInvested?.let { AppPreferences.balance(it) } ?: "--")
         text(R.id.portfolio_value, state.portfolioValue?.let { AppPreferences.balance(it) } ?: "--")
         text(
             R.id.day_gain_loss,

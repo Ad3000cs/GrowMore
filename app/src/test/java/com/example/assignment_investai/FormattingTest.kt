@@ -30,6 +30,20 @@ class FormattingTest {
     }
 
     @Test
+    fun zeroHasNoSign() {
+        assertEquals("$0.00", AppPreferences.moneyWithSign(0.0))
+        assertEquals("$0.00", AppPreferences.moneyWithSign(-0.001))
+    }
+
+    @Test
+    fun greetingFollowsTheTimeOfDay() {
+        assertEquals(DayPart.MORNING, dayPart(5))
+        assertEquals(DayPart.AFTERNOON, dayPart(12))
+        assertEquals(DayPart.EVENING, dayPart(17))
+        assertEquals(DayPart.EVENING, dayPart(2))
+    }
+
+    @Test
     fun hideBalancesMasksTheUsersAmounts() {
         AppPreferences.settings = UserSettings("user", "Test", "USD", true)
 

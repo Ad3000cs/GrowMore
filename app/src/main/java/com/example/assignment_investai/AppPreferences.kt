@@ -70,8 +70,14 @@ object AppPreferences {
     fun money(value: Double): String =
         String.format(Locale.US, "%s%,.2f", currencySymbol, value * currencyRate)
 
-    fun moneyWithSign(value: Double): String =
-        (if (value >= 0) "+" else "-") + money(abs(value))
+    fun moneyWithSign(value: Double): String = when {
+        isZero(value) -> money(0.0)
+        value > 0 -> "+" + money(value)
+        else -> "-" + money(-value)
+    }
+
+    // True when an amount would be shown as 0.00.
+    fun isZero(value: Double): Boolean = abs(value) < 0.005
 
     // For the user's own amounts, which "Hide balances" masks.
     fun balance(value: Double): String = if (hideBalances) "••••" else money(value)

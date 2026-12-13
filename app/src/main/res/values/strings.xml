@@ -40,7 +40,8 @@
     <string name="common_wallet">Wallet</string>
     <string name="common_wallet_balance">Wallet balance</string>
 
-    <string name="dashboard_available_cash">Available cash</string>
+    <string name="dashboard_good_afternoon">Good afternoon</string>
+    <string name="dashboard_good_evening">Good evening</string>
     <string name="dashboard_good_morning">Good morning</string>
     <string name="dashboard_logout_failed">Couldn\'t log out. Check your connection.</string>
     <string name="dashboard_open_menu">Open menu</string>

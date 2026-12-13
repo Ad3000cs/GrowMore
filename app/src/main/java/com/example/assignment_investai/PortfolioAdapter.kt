@@ -18,6 +18,12 @@ private val GAIN_COLOR = Color.rgb(8, 115, 92)
 private val LOSS_COLOR = Color.rgb(190, 55, 55)
 private val MUTED_COLOR = Color.rgb(104, 119, 115)
 
+private fun colorFor(change: Double): Int = when {
+    AppPreferences.isZero(change) -> MUTED_COLOR
+    change > 0 -> GAIN_COLOR
+    else -> LOSS_COLOR
+}
+
 // Two view types: the totals header, and an expandable card for each stock.
 // The layout id doubles as the view type.
 class PortfolioAdapter(
@@ -70,7 +76,7 @@ class PortfolioAdapter(
                 }
                 else -> {
                     profit.text = AppPreferences.signedBalance(worth - paid)
-                    profit.setTextColor(if (worth >= paid) GAIN_COLOR else LOSS_COLOR)
+                    profit.setTextColor(colorFor(worth - paid))
                 }
             }
         }
@@ -150,8 +156,9 @@ class PortfolioAdapter(
         }
 
         val amount = AppPreferences.signedBalance(worth - cost)
-        val percent = String.format(Locale.US, "%+.2f%%", (worth - cost) / cost * 100)
-        val color = if (worth >= cost) GAIN_COLOR else LOSS_COLOR
+        val percent = if (AppPreferences.isZero(worth - cost)) "0.00%"
+            else String.format(Locale.US, "%+.2f%%", (worth - cost) / cost * 100)
+        val color = colorFor(worth - cost)
         amountView.setTextColor(color)
         if (percentView == null) {
             amountView.text =

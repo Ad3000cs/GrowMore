@@ -14,6 +14,7 @@ private val TOP_STOCKS = listOf("AAPL", "MSFT", "NVDA", "AMZN")
 data class DashboardState(
     val name: String? = null,
     val walletBalance: Double? = null,
+    val totalInvested: Double? = null,
     val portfolioValue: Double? = null,
     val dayChange: Double? = null,
     val stocks: List<StockQuote> = emptyList(),
@@ -75,6 +76,7 @@ class DashboardViewModel : ReloadingViewModel() {
                     ?: holdings?.sumOf { it.quantity * it.purchasePrice },
                 dayChange = today?.change,
                 stocks = topStocks,
+                totalInvested = holdings?.sumOf { it.quantity * it.purchasePrice },
                 loading = false,
                 message = loadError ?: when {
                     atCost -> uiText(R.string.dashboard_prices_at_cost)
