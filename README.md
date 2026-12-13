@@ -264,6 +264,7 @@ All five objectives are implemented: live portfolio values, confirmed buying and
 - **Limitation 4:** Currency choice changes display only; trades, deposits and SIPs are in US dollars.
 - **Limitation 5:** No offline mode, no dark theme, and English only.
 - **Limitation 6:** The Twelve Data key is built into the app and could be extracted from the APK.
+- **Limitation 7:** Supabase pauses free projects after 7 days without activity. A daily GitHub Actions job (`.github/workflows/keep-supabase-awake.yml`, using the repository secrets `SUPABASE_URL` and `SUPABASE_ANON_KEY`) queries the database to prevent this. In a public repository, GitHub disables scheduled jobs after 60 days without commits; the project can then pause and must be restored from the Supabase dashboard.
 
 ### Future improvements
 
