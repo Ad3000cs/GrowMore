@@ -2,7 +2,6 @@ package com.example.assignment_investai
 
 import androidx.lifecycle.LiveData
 import androidx.lifecycle.MutableLiveData
-import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -39,7 +38,7 @@ enum class InvestForm { BUY, SELL, SIP }
 // A one-off message, and which form to empty if something succeeded.
 data class InvestEvent(val message: UiText, val clear: InvestForm? = null)
 
-class InvestViewModel : ViewModel() {
+class InvestViewModel : ReloadingViewModel() {
     private val _state = MutableLiveData(InvestState())
     val state: LiveData<InvestState> get() = _state
 
@@ -49,8 +48,14 @@ class InvestViewModel : ViewModel() {
     private val _event = MutableLiveData<InvestEvent?>()
     val event: LiveData<InvestEvent?> get() = _event
 
-    init {
+    override fun onReload() {
         viewModelScope.launch { reload() }
+    }
+
+    // A price waiting to be confirmed would be out of date by the time the user came back.
+    override fun markStale() {
+        super.markStale()
+        cancelTrade()
     }
 
     // Fetches a fresh price; the screen then asks the user to confirm.
@@ -66,7 +71,7 @@ class InvestViewModel : ViewModel() {
                 if (isBuy && balance != null && trade.total > balance) {
                     val total = AppPreferences.usd(trade.total)
                     send(uiText(R.string.invest_insufficient, total))
-                } else {
+                } else if (!stale) { // not if the user has already left the screen
                     _pendingTrade.value = trade
                 }
             } catch (exception: UnknownSymbolException) {

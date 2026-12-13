@@ -13,12 +13,12 @@
         android:orientation="horizontal">
 
         <ImageButton
-            android:id="@+id/settings_back_button"
+            android:id="@+id/menu_button"
             android:layout_width="56dp"
             android:layout_height="56dp"
             android:background="?attr/selectableItemBackgroundBorderless"
-            android:contentDescription="@string/common_back"
-            android:src="@drawable/ic_back" />
+            android:contentDescription="@string/dashboard_open_menu"
+            android:src="@drawable/ic_menu" />
 
         <TextView
             android:layout_width="wrap_content"

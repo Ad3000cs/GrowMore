@@ -21,20 +21,7 @@
         android:id="@+id/dashboardFragment"
         android:name="com.example.assignment_investai.DashboardFragment"
         android:label="@string/title_dashboard"
-        tools:layout="@layout/dashboard">
-        <action
-            android:id="@+id/action_dashboard_to_invest"
-            app:destination="@id/investFragment" />
-        <action
-            android:id="@+id/action_dashboard_to_portfolio"
-            app:destination="@id/portfolioFragment" />
-        <action
-            android:id="@+id/action_dashboard_to_wallet"
-            app:destination="@id/walletFragment" />
-        <action
-            android:id="@+id/action_dashboard_to_settings"
-            app:destination="@id/settingsFragment" />
-    </fragment>
+        tools:layout="@layout/dashboard" />
 
     <fragment
         android:id="@+id/investFragment"

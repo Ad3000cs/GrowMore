@@ -14,7 +14,18 @@ abstract class ScreenFragment(@LayoutRes layout: Int) : Fragment(layout) {
 
     protected abstract fun bind(view: View)
 
+    // Set by screens whose figures need reloading when the user comes back to them.
+    protected open val reloading: ReloadingViewModel? = null
+
+    override fun onDestroyView() {
+        // Leaving for another screen means the figures may change; rotating doesn't.
+        if (!requireActivity().isChangingConfigurations) reloading?.markStale()
+        super.onDestroyView()
+    }
+
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
+        view.findViewById<View>(R.id.menu_button).setOnClickListener { host.openMenu() }
+
         viewLifecycleOwner.lifecycleScope.launch {
             // If Android restarted the app, the saved session may still be loading.
             SupabaseClient.client.auth.awaitInitialization()

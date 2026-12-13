@@ -2,11 +2,9 @@ package com.example.assignment_investai
 
 import android.view.View
 import android.widget.ArrayAdapter
-import android.widget.ImageButton
 import android.widget.TextView
 import android.widget.Toast
 import androidx.fragment.app.viewModels
-import androidx.navigation.fragment.findNavController
 import com.google.android.material.button.MaterialButton
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.android.material.materialswitch.MaterialSwitch
@@ -18,9 +16,6 @@ class SettingsFragment : ScreenFragment(R.layout.settings) {
     private val viewModel: SettingsViewModel by viewModels()
 
     override fun bind(view: View) {
-        view.findViewById<ImageButton>(R.id.settings_back_button).setOnClickListener {
-            findNavController().popBackStack()
-        }
         view.findViewById<TextView>(R.id.settings_email).text = viewModel.email
         view.findViewById<TextView>(R.id.settings_version).text =
             getString(R.string.settings_version, BuildConfig.VERSION_NAME)

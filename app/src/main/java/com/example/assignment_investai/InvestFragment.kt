@@ -2,13 +2,11 @@ package com.example.assignment_investai
 
 import android.view.View
 import android.widget.ArrayAdapter
-import android.widget.ImageButton
 import android.widget.TextView
 import android.widget.Toast
 import androidx.appcompat.app.AlertDialog
 import androidx.core.view.isVisible
 import androidx.fragment.app.viewModels
-import androidx.navigation.fragment.findNavController
 import androidx.recyclerview.widget.RecyclerView
 import com.google.android.material.button.MaterialButton
 import com.google.android.material.button.MaterialButtonToggleGroup
@@ -21,12 +19,11 @@ import com.google.android.material.textfield.TextInputLayout
 // Buy, sell and SIP forms. Checks what was typed and hands the work to InvestViewModel.
 class InvestFragment : ScreenFragment(R.layout.invest) {
     private val viewModel: InvestViewModel by viewModels()
+    override val reloading: ReloadingViewModel get() = viewModel
     private var tradeDialog: AlertDialog? = null
 
     override fun bind(view: View) {
-        view.findViewById<ImageButton>(R.id.invest_back_button).setOnClickListener {
-            findNavController().popBackStack()
-        }
+        viewModel.refreshIfStale()
         setUpTabs(view)
         setUpBuy(view)
         setUpSell(view)

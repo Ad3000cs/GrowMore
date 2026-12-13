@@ -2,7 +2,6 @@ package com.example.assignment_investai
 
 import androidx.lifecycle.LiveData
 import androidx.lifecycle.MutableLiveData
-import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.launch
 import kotlin.math.round
@@ -13,14 +12,14 @@ data class WalletEvent(val message: UiText, val clearAmount: Boolean = false)
 private const val MAX_AMOUNT = 100_000.0
 
 // Holds the Wallet screen's data, so it survives rotation without loading again.
-class WalletViewModel : ViewModel() {
+class WalletViewModel : ReloadingViewModel() {
     private val _balance = MutableLiveData<Double>()
     val balance: LiveData<Double> get() = _balance
 
     private val _event = MutableLiveData<WalletEvent?>()
     val event: LiveData<WalletEvent?> get() = _event
 
-    init {
+    override fun onReload() {
         loadBalance()
     }
 

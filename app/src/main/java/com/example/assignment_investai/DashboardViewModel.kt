@@ -2,7 +2,6 @@ package com.example.assignment_investai
 
 import androidx.lifecycle.LiveData
 import androidx.lifecycle.MutableLiveData
-import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import io.github.jan.supabase.auth.auth
 import kotlinx.coroutines.CancellationException
@@ -22,46 +21,23 @@ data class DashboardState(
     val message: UiText? = null
 )
 
-class DashboardViewModel : ViewModel() {
+class DashboardViewModel : ReloadingViewModel() {
     private val _state = MutableLiveData(DashboardState())
     val state: LiveData<DashboardState> get() = _state
-
-    private val _loggedOut = MutableLiveData(false)
-    val loggedOut: LiveData<Boolean> get() = _loggedOut
 
     // A one-off message about SIPs bought, or waiting for money.
     private val _notice = MutableLiveData<UiText?>()
     val notice: LiveData<UiText?> get() = _notice
 
-    // This ViewModel outlives a visit to another screen, so it has to know when to reload.
-    private var stale = true
     private var loadJob: Job? = null
 
-    // Reloads after visiting another screen, but not after a rotation.
-    fun refreshIfStale() {
-        if (!stale) return
-        stale = false
+    override fun onReload() {
         loadJob?.cancel()
         loadJob = viewModelScope.launch { load() }
     }
 
-    fun markStale() {
-        stale = true
-    }
-
     fun noticeShown() {
         _notice.value = null
-    }
-
-    fun logout() {
-        viewModelScope.launch {
-            try {
-                SupabaseClient.client.auth.signOut()
-                _loggedOut.value = true
-            } catch (exception: Exception) {
-                update { copy(message = uiText(R.string.dashboard_logout_failed)) }
-            }
-        }
     }
 
     private suspend fun load() {

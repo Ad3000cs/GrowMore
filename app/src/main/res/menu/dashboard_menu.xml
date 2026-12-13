@@ -1,28 +1,26 @@
 <?xml version="1.0" encoding="utf-8"?>
 <menu xmlns:android="http://schemas.android.com/apk/res/android">
 
-    <item
-        android:id="@+id/menu_invest"
-        android:title="@string/common_invest" />
-
-    <item
-        android:id="@+id/menu_portfolio"
-        android:title="@string/common_portfolio" />
-
-    <item
-        android:id="@+id/menu_add_money"
-        android:title="@string/menu_add_money_to_wallet" />
-
-    <item
-        android:id="@+id/menu_settings"
-        android:title="@string/common_settings" />
-
-    <item
-        android:id="@+id/menu_ask_ai"
-        android:title="@string/menu_ask_ai" />
+    <!-- The screen being shown is highlighted. -->
+    <group android:checkableBehavior="single">
+        <item
+            android:id="@+id/menu_home"
+            android:title="@string/menu_home" />
+        <item
+            android:id="@+id/menu_invest"
+            android:title="@string/common_invest" />
+        <item
+            android:id="@+id/menu_portfolio"
+            android:title="@string/common_portfolio" />
+        <item
+            android:id="@+id/menu_add_money"
+            android:title="@string/menu_add_money_to_wallet" />
+        <item
+            android:id="@+id/menu_settings"
+            android:title="@string/common_settings" />
+    </group>
 
     <item
         android:id="@+id/menu_logout"
         android:title="@string/menu_logout" />
-
 </menu>

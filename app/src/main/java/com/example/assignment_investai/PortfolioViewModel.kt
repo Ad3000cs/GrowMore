@@ -2,7 +2,6 @@ package com.example.assignment_investai
 
 import androidx.lifecycle.LiveData
 import androidx.lifecycle.MutableLiveData
-import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.launch
 
@@ -19,13 +18,13 @@ sealed class PortfolioItem {
 }
 
 // Loads the portfolio once and keeps it, so rotating doesn't fetch prices again.
-class PortfolioViewModel : ViewModel() {
+class PortfolioViewModel : ReloadingViewModel() {
     private val _items = MutableLiveData<List<PortfolioItem>>()
     val items: LiveData<List<PortfolioItem>> get() = _items
 
     private val expandedSymbols = mutableSetOf<String>()
 
-    init {
+    override fun onReload() {
         load()
     }
 

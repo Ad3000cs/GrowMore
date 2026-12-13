@@ -1,8 +1,8 @@
 <resources>
-    <string name="app_name">InvestAI</string>
+    <string name="app_name">Grow More</string>
     <string name="auth_greeting">Invest smarter,\nunderstand more.</string>
     <string name="auth_register_greeting">Start your investing\njourney.</string>
-    <string name="auth_subtitle">Your personal AI guide to clearer investing decisions.</string>
+    <string name="auth_subtitle">Track your investments and watch your money grow.</string>
     <string name="auth_register_subtitle">Create your free account and make investing easier to understand.</string>
     <string name="auth_login">Log in</string>
     <string name="auth_register">Create account</string>
@@ -14,11 +14,11 @@
     <string name="auth_confirm_password_hint">Re-enter your password</string>
     <string name="auth_continue">Continue</string>
     <string name="auth_create_account">Create account</string>
-    <string name="auth_new_here">New to InvestAI?</string>
+    <string name="auth_new_here">New to Grow More?</string>
     <string name="auth_sign_up">Sign up for free</string>
     <string name="auth_already_account">Already have an account?</string>
     <string name="auth_log_in">Log in</string>
-    <string name="auth_ai_badge">AI-powered investing</string>
+    <string name="auth_badge">Practice investing</string>
     <string name="auth_secure">Your data is encrypted and secure</string>
     <string name="auth_email_required">Enter your email address.</string>
     <string name="auth_email_invalid">Enter a valid email address.</string>
@@ -28,7 +28,6 @@
     <string name="auth_login_success">Logged in successfully.</string>
     <string name="auth_failed">Authentication failed.</string>
 
-    <string name="common_back">Back</string>
     <string name="common_buy">Buy</string>
     <string name="common_cancel">Cancel</string>
     <string name="common_close">Close</string>
@@ -41,7 +40,6 @@
     <string name="common_wallet">Wallet</string>
     <string name="common_wallet_balance">Wallet balance</string>
 
-    <string name="dashboard_ask_ai">Ask AI selected</string>
     <string name="dashboard_available_cash">Available cash</string>
     <string name="dashboard_good_morning">Good morning</string>
     <string name="dashboard_logout_failed">Couldn\'t log out. Check your connection.</string>
@@ -92,14 +90,14 @@
     <string name="invest_years">Years</string>
     <string name="invest_your_sips">Your SIPs</string>
 
-    <string name="logo_letter" translatable="false">I</string>
+    <string name="logo_letter" translatable="false">G</string>
 
     <string name="market_key_invalid">The market data API key is missing or invalid.</string>
     <string name="market_rate_limit">Market data rate limit reached. Try again shortly.</string>
     <string name="market_unavailable">Market data is unavailable right now.</string>
 
+    <string name="menu_home">Home</string>
     <string name="menu_add_money_to_wallet">Add money to wallet</string>
-    <string name="menu_ask_ai">Ask AI</string>
     <string name="menu_logout">Logout</string>
 
     <string name="money_zero" translatable="false">$0.00</string>
@@ -128,7 +126,7 @@
     <string name="settings_current_password">Current password</string>
     <string name="settings_demo_data">Demo data</string>
     <string name="settings_disclaimer">Disclaimer</string>
-    <string name="settings_disclaimer_text">InvestAI is a demo app. All money, payments and trades are simulated. Nothing here is financial advice, and market data may be delayed or wrong.</string>
+    <string name="settings_disclaimer_text">Grow More is a demo app. All money, payments and trades are simulated. Nothing here is financial advice, and market data may be delayed or wrong.</string>
     <string name="settings_display_currency">Display currency</string>
     <string name="settings_display_name">Display name</string>
     <string name="settings_error_current">Enter your current password</string>
@@ -155,7 +153,7 @@
     <string name="settings_saved_no_rate">Saved, but the exchange rate is unavailable. Showing USD for now.</string>
     <string name="settings_terms">Terms of use</string>
     <string name="settings_terms_text">This app is for demonstration only and is provided as is, without warranty. Do not rely on it for real investment decisions.</string>
-    <string name="settings_version">InvestAI version %s</string>
+    <string name="settings_version">Grow More version %s</string>
 
     <string name="sip_detail">%1$s · %2$s</string>
     <string name="sip_due_now">Due now</string>

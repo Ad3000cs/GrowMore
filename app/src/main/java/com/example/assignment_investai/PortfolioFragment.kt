@@ -1,20 +1,17 @@
 package com.example.assignment_investai
 
 import android.view.View
-import android.widget.ImageButton
 import androidx.fragment.app.viewModels
-import androidx.navigation.fragment.findNavController
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import androidx.recyclerview.widget.SimpleItemAnimator
 
 class PortfolioFragment : ScreenFragment(R.layout.portfolio) {
     private val viewModel: PortfolioViewModel by viewModels()
+    override val reloading: ReloadingViewModel get() = viewModel
 
     override fun bind(view: View) {
-        view.findViewById<ImageButton>(R.id.portfolio_back_button).setOnClickListener {
-            findNavController().popBackStack()
-        }
+        viewModel.refreshIfStale()
 
         val adapter = PortfolioAdapter(viewModel::isExpanded, viewModel::toggleExpanded)
         // Keeps the scroll position after rotation, once the rows are back.

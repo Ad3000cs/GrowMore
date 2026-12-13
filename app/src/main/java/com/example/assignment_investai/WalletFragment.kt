@@ -1,11 +1,9 @@
 package com.example.assignment_investai
 
 import android.view.View
-import android.widget.ImageButton
 import android.widget.TextView
 import android.widget.Toast
 import androidx.fragment.app.viewModels
-import androidx.navigation.fragment.findNavController
 import com.google.android.material.button.MaterialButton
 import com.google.android.material.button.MaterialButtonToggleGroup
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
@@ -15,8 +13,10 @@ import com.google.android.material.textfield.TextInputLayout
 // Shows the wallet and passes the user's actions to WalletViewModel.
 class WalletFragment : ScreenFragment(R.layout.wallet) {
     private val viewModel: WalletViewModel by viewModels()
+    override val reloading: ReloadingViewModel get() = viewModel
 
     override fun bind(view: View) {
+        viewModel.refreshIfStale()
         val balanceView = view.findViewById<TextView>(R.id.wallet_screen_balance)
         val toggle = view.findViewById<MaterialButtonToggleGroup>(R.id.wallet_mode_toggle)
         val submit = view.findViewById<MaterialButton>(R.id.wallet_submit_button)
@@ -24,9 +24,6 @@ class WalletFragment : ScreenFragment(R.layout.wallet) {
         val amountInput = view.findViewById<TextInputLayout>(R.id.wallet_amount_input)
         val amountEdit = view.findViewById<TextInputEditText>(R.id.wallet_amount_edit)
 
-        view.findViewById<ImageButton>(R.id.wallet_back_button).setOnClickListener {
-            findNavController().popBackStack()
-        }
 
         toggle.addOnButtonCheckedListener { _, checkedId, isChecked ->
             if (!isChecked) return@addOnButtonCheckedListener
