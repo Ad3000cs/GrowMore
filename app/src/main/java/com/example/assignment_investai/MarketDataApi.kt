@@ -1,6 +1,7 @@
 package com.example.assignment_investai
 
 import android.net.Uri
+import androidx.annotation.StringRes
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
@@ -15,6 +16,8 @@ data class StockQuote(
 )
 
 class UnknownSymbolException(symbol: String) : Exception("No market data found for $symbol")
+
+class MarketDataException(@StringRes val messageRes: Int) : Exception()
 
 // Calls to Twelve Data. These block, so run them on Dispatchers.IO.
 object MarketDataApi {
@@ -64,7 +67,7 @@ object MarketDataApi {
                 connection.errorStream
             }
             val response = stream?.bufferedReader()?.use { it.readText() }
-                ?: throw Exception("Market data request failed (HTTP ${connection.responseCode}).")
+                ?: throw MarketDataException(R.string.market_unavailable)
 
             val root = JSONObject(response)
 
@@ -72,9 +75,9 @@ object MarketDataApi {
                 // Never surface the raw API message to the user.
                 when (root.optInt("code")) {
                     400, 404 -> throw UnknownSymbolException(symbol)
-                    401 -> throw Exception("The market data API key is missing or invalid.")
-                    429 -> throw Exception("Market data rate limit reached. Try again shortly.")
-                    else -> throw Exception("Market data is unavailable right now.")
+                    401 -> throw MarketDataException(R.string.market_key_invalid)
+                    429 -> throw MarketDataException(R.string.market_rate_limit)
+                    else -> throw MarketDataException(R.string.market_unavailable)
                 }
             }
 

@@ -27,4 +27,194 @@
     <string name="auth_account_created">Account created. Check your email if confirmation is required.</string>
     <string name="auth_login_success">Logged in successfully.</string>
     <string name="auth_failed">Authentication failed.</string>
+
+    <string name="common_back">Back</string>
+    <string name="common_buy">Buy</string>
+    <string name="common_cancel">Cancel</string>
+    <string name="common_close">Close</string>
+    <string name="common_invest">Invest</string>
+    <string name="common_pay">Pay %s</string>
+    <string name="common_portfolio">Portfolio</string>
+    <string name="common_sell">Sell</string>
+    <string name="common_settings">Settings</string>
+    <string name="common_transaction_failed">Transaction failed.</string>
+    <string name="common_wallet">Wallet</string>
+    <string name="common_wallet_balance">Wallet balance</string>
+
+    <string name="dashboard_ask_ai">Ask AI selected</string>
+    <string name="dashboard_available_cash">Available cash</string>
+    <string name="dashboard_good_morning">Good morning</string>
+    <string name="dashboard_logout_failed">Couldn\'t log out. Check your connection.</string>
+    <string name="dashboard_open_menu">Open menu</string>
+    <string name="dashboard_overview">Your investment overview</string>
+    <string name="dashboard_portfolio_value">Portfolio value</string>
+    <string name="dashboard_prices_at_cost">Live market prices are unavailable right now (the API limit may have been reached). Your portfolio is shown at purchase cost.</string>
+    <string name="dashboard_prices_missing">Live prices unavailable</string>
+    <string name="dashboard_prices_unavailable">Market prices are unavailable right now (the API limit may have been reached).</string>
+    <string name="dashboard_sip_bought">SIP bought: %s</string>
+    <string name="dashboard_sip_failed">Could not run your SIPs.</string>
+    <string name="dashboard_sip_no_funds">A SIP is due, but your wallet balance is too low.</string>
+    <string name="dashboard_today">Today: %s</string>
+    <string name="dashboard_today_0_00_0" formatted="false">Today: $0.00 (0.00%)</string>
+    <string name="dashboard_top_stocks">Top stocks</string>
+
+    <string name="invest_bought">Bought %1$s x %2$s</string>
+    <string name="invest_buy_note">This is a mock payment from your wallet.</string>
+    <string name="invest_confirm_message">%1$s %2$s x %3$s at %4$s\nTotal: %5$s\n\n%6$s</string>
+    <string name="invest_confirm_title">Confirm %s</string>
+    <string name="invest_duration">Duration</string>
+    <string name="invest_error_not_owned">Choose a stock you own</string>
+    <string name="invest_error_over_owned">You only own %s</string>
+    <string name="invest_error_quantity">Enter a valid quantity</string>
+    <string name="invest_error_symbol">Enter a stock symbol</string>
+    <string name="invest_insufficient">Insufficient wallet balance for this %s purchase.</string>
+    <string name="invest_load_failed">Could not load your data.</string>
+    <string name="invest_monthly_amount_usd">Monthly amount (USD)</string>
+    <string name="invest_months">Months</string>
+    <string name="invest_no_active_sips_yet">No active SIPs yet</string>
+    <string name="invest_none_owned">You don\'t own any stocks yet</string>
+    <string name="invest_owned">You own %1$s of %2$s</string>
+    <string name="invest_price_failed">Could not fetch the price.</string>
+    <string name="invest_quantity">Quantity</string>
+    <string name="invest_quantity_to_sell">Quantity to sell</string>
+    <string name="invest_select_stock">Select a stock to see how many shares you own</string>
+    <string name="invest_sell_note">This is a mock sale; proceeds go to your wallet.</string>
+    <string name="invest_sip">SIP</string>
+    <string name="invest_sold">Sold %1$s x %2$s</string>
+    <string name="invest_start_sip">Start SIP</string>
+    <string name="invest_step_up_sip_raise">Step-up SIP (raise amount every year)</string>
+    <string name="invest_stock_from_your_portfolio">Stock from your portfolio</string>
+    <string name="invest_stock_symbol_e_g">Stock symbol (e.g. AAPL)</string>
+    <string name="invest_unknown_symbol">Couldn\'t find a price for %s. Check the symbol.</string>
+    <string name="invest_wallet_balance">Wallet balance: %s</string>
+    <string name="invest_wallet_balance_0_00">Wallet balance: $0.00</string>
+    <string name="invest_yearly_increase" formatted="false">Yearly increase (%)</string>
+    <string name="invest_years">Years</string>
+    <string name="invest_your_sips">Your SIPs</string>
+
+    <string name="logo_letter" translatable="false">I</string>
+
+    <string name="market_key_invalid">The market data API key is missing or invalid.</string>
+    <string name="market_rate_limit">Market data rate limit reached. Try again shortly.</string>
+    <string name="market_unavailable">Market data is unavailable right now.</string>
+
+    <string name="menu_add_money_to_wallet">Add money to wallet</string>
+    <string name="menu_ask_ai">Ask AI</string>
+    <string name="menu_logout">Logout</string>
+
+    <string name="money_zero" translatable="false">$0.00</string>
+
+    <string name="portfolio_current_value">Current value</string>
+    <string name="portfolio_empty">You don\'t own any stocks yet. Use Invest to buy your first one.</string>
+    <string name="portfolio_load_failed">Could not load your portfolio.</string>
+    <string name="portfolio_lot_detail">%1$s × %2$s = %3$s</string>
+    <string name="portfolio_prices_unavailable">Live prices are unavailable right now (the API limit may have been reached), so current value and profit/loss can\'t be shown.</string>
+    <string name="portfolio_profit_loss">Profit / loss</string>
+    <string name="portfolio_profit_percent">%1$s (%2$s)</string>
+    <string name="portfolio_purchase_total">Purchase total %s</string>
+    <string name="portfolio_shares_average">%1$s · avg %2$s</string>
+    <string name="portfolio_show_purchases">Show purchases</string>
+    <string name="portfolio_total_invested">Total invested</string>
+    <string name="portfolio_your_holdings">Your holdings</string>
+
+    <string name="quick_100" translatable="false">$100</string>
+    <string name="quick_1000" translatable="false">$1,000</string>
+    <string name="quick_500" translatable="false">$500</string>
+
+    <string name="settings_about">About</string>
+    <string name="settings_balances_and_prices_are">Balances and prices are converted for display. Trades, deposits and SIPs stay in USD.</string>
+    <string name="settings_change_password">Change password</string>
+    <string name="settings_confirm_new_password">Confirm new password</string>
+    <string name="settings_current_password">Current password</string>
+    <string name="settings_demo_data">Demo data</string>
+    <string name="settings_disclaimer">Disclaimer</string>
+    <string name="settings_disclaimer_text">InvestAI is a demo app. All money, payments and trades are simulated. Nothing here is financial advice, and market data may be delayed or wrong.</string>
+    <string name="settings_display_currency">Display currency</string>
+    <string name="settings_display_name">Display name</string>
+    <string name="settings_error_current">Enter your current password</string>
+    <string name="settings_error_length">Use at least 6 characters</string>
+    <string name="settings_error_wrong">Couldn\'t verify your current password</string>
+    <string name="settings_hide_balances">Hide balances</string>
+    <string name="settings_load_failed">Could not load your settings.</string>
+    <string name="settings_new_password">New password</string>
+    <string name="settings_password_changed">Password changed</string>
+    <string name="settings_password_failed">Could not change the password. Try a different one.</string>
+    <string name="settings_preferences">Preferences</string>
+    <string name="settings_privacy">Privacy</string>
+    <string name="settings_privacy_text">Your email, settings, wallet, holdings and SIPs are stored in Supabase. Stock symbols and currency codes are sent to Twelve Data to fetch prices.</string>
+    <string name="settings_profile">Profile</string>
+    <string name="settings_reset">Reset</string>
+    <string name="settings_reset_demo_data">Reset demo data</string>
+    <string name="settings_reset_done">Demo data reset</string>
+    <string name="settings_reset_failed">Could not reset your data.</string>
+    <string name="settings_reset_message">This deletes all your holdings and SIPs and sets your wallet to %s. It can\'t be undone.</string>
+    <string name="settings_reset_title">Reset demo data?</string>
+    <string name="settings_save">Save</string>
+    <string name="settings_save_failed">Could not save your settings.</string>
+    <string name="settings_saved">Settings saved</string>
+    <string name="settings_saved_no_rate">Saved, but the exchange rate is unavailable. Showing USD for now.</string>
+    <string name="settings_terms">Terms of use</string>
+    <string name="settings_terms_text">This app is for demonstration only and is provided as is, without warranty. Do not rely on it for real investment decisions.</string>
+    <string name="settings_version">InvestAI version %s</string>
+
+    <string name="sip_detail">%1$s · %2$s</string>
+    <string name="sip_due_now">Due now</string>
+    <string name="sip_error_amount">Enter a valid monthly amount</string>
+    <string name="sip_error_months">Enter 1 to 480 months</string>
+    <string name="sip_error_step_up">Enter a percentage between 0 and 100</string>
+    <string name="sip_error_years">Enter 1 to 40 years</string>
+    <string name="sip_keep">Keep it</string>
+    <string name="sip_next">Next: %s</string>
+    <string name="sip_regular">Regular SIP</string>
+    <string name="sip_start_failed">Could not start the SIP.</string>
+    <string name="sip_started">SIP started for %s</string>
+    <string name="sip_started_and_bought">SIP started and first %s installment bought</string>
+    <string name="sip_started_no_funds">SIP started. Add money to your wallet for the first installment.</string>
+    <string name="sip_step_up">Step-up +%s%% yearly</string>
+    <string name="sip_stop">Stop SIP</string>
+    <string name="sip_stop_2">Stop</string>
+    <string name="sip_stop_failed">Could not stop the SIP.</string>
+    <string name="sip_stop_message">%1$s at %2$s per month will be stopped. Shares you already own are not affected.</string>
+    <string name="sip_stop_title">Stop this SIP?</string>
+    <string name="sip_stopped">SIP stopped</string>
+    <string name="sip_term">%1$s · bought %2$d of %3$d\n%4$s · Ends: %5$s\nPlanned total: %6$s</string>
+    <string name="sip_title">%1$s · %2$s / month</string>
+    <string name="sip_until_stopped">Until stopped\nBought: %1$d · %2$s</string>
+
+    <string name="stock_0_00" formatted="false">0.00%</string>
+    <string name="stock_aapl">AAPL</string>
+    <string name="stock_apple_inc">Apple Inc.</string>
+
+    <string name="title_dashboard">Dashboard</string>
+    <string name="title_login">Login</string>
+
+    <string name="value_unknown" translatable="false">--</string>
+
+    <string name="wallet_add_money">Add money</string>
+    <string name="wallet_added">%s added to your wallet</string>
+    <string name="wallet_amount_usd">Amount (USD)</string>
+    <string name="wallet_confirm_payment">Confirm payment</string>
+    <string name="wallet_confirm_withdrawal">Confirm withdrawal</string>
+    <string name="wallet_error_amount">Enter a valid amount</string>
+    <string name="wallet_error_max">Maximum is %s per transaction</string>
+    <string name="wallet_error_over">You can withdraw up to %s</string>
+    <string name="wallet_error_over_hidden">That is more than your balance</string>
+    <string name="wallet_load_failed">Could not load your wallet.</string>
+    <string name="wallet_pay_message">Pay %s to add to your wallet.\n\nThis is a mock payment, no real money is charged.</string>
+    <string name="wallet_withdraw">Withdraw</string>
+    <string name="wallet_withdraw_message">Withdraw %s to your bank account.\n\nThis is a mock withdrawal, no real money is sent.</string>
+    <string name="wallet_withdrawn">%s withdrawn</string>
+
+    <plurals name="share_count">
+        <item quantity="one">%s share</item>
+        <item quantity="other">%s shares</item>
+    </plurals>
+    <plurals name="year_count">
+        <item quantity="one">%d year</item>
+        <item quantity="other">%d years</item>
+    </plurals>
+    <plurals name="month_count">
+        <item quantity="one">%d month</item>
+        <item quantity="other">%d months</item>
+    </plurals>
 </resources>

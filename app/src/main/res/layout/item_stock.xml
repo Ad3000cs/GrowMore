@@ -26,7 +26,7 @@
                 android:id="@+id/stock_symbol"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="AAPL"
+                android:text="@string/stock_aapl"
                 android:textColor="@color/invest_ink"
                 android:textSize="16sp"
                 android:textStyle="bold" />
@@ -36,7 +36,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="3dp"
-                android:text="Apple Inc."
+                android:text="@string/stock_apple_inc"
                 android:textColor="@color/invest_muted"
                 android:textSize="12sp" />
 
@@ -52,7 +52,7 @@
                 android:id="@+id/stock_price"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="$0.00"
+                android:text="@string/money_zero"
                 android:textColor="@color/invest_ink"
                 android:textSize="16sp"
                 android:textStyle="bold" />
@@ -62,7 +62,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="3dp"
-                android:text="0.00%"
+                android:text="@string/stock_0_00"
                 android:textSize="12sp" />
 
         </LinearLayout>

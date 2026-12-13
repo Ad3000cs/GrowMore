@@ -17,13 +17,13 @@
             android:layout_width="56dp"
             android:layout_height="56dp"
             android:background="?attr/selectableItemBackgroundBorderless"
-            android:contentDescription="Back"
+            android:contentDescription="@string/common_back"
             android:src="@drawable/ic_back" />
 
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="Wallet"
+            android:text="@string/common_wallet"
             android:textColor="@color/invest_ink"
             android:textSize="20sp"
             android:textStyle="bold" />
@@ -55,7 +55,7 @@
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="Wallet balance"
+                        android:text="@string/common_wallet_balance"
                         android:textColor="@color/white"
                         android:textSize="14sp" />
 
@@ -64,7 +64,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="8dp"
-                        android:text="$0.00"
+                        android:text="@string/money_zero"
                         android:textColor="@color/white"
                         android:textSize="32sp"
                         android:textStyle="bold" />
@@ -85,7 +85,7 @@
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
-                    android:text="Add money" />
+                    android:text="@string/wallet_add_money" />
 
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/wallet_mode_withdraw"
@@ -93,7 +93,7 @@
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
-                    android:text="Withdraw" />
+                    android:text="@string/wallet_withdraw" />
             </com.google.android.material.button.MaterialButtonToggleGroup>
 
             <com.google.android.material.textfield.TextInputLayout
@@ -102,7 +102,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="20dp"
-                android:hint="Amount (USD)">
+                android:hint="@string/wallet_amount_usd">
 
                 <com.google.android.material.textfield.TextInputEditText
                     android:id="@+id/wallet_amount_edit"
@@ -125,7 +125,7 @@
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
-                    android:text="$100" />
+                    android:text="@string/quick_100" />
 
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/quick_500"
@@ -134,7 +134,7 @@
                     android:layout_height="wrap_content"
                     android:layout_marginStart="8dp"
                     android:layout_weight="1"
-                    android:text="$500" />
+                    android:text="@string/quick_500" />
 
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/quick_1000"
@@ -143,7 +143,7 @@
                     android:layout_height="wrap_content"
                     android:layout_marginStart="8dp"
                     android:layout_weight="1"
-                    android:text="$1,000" />
+                    android:text="@string/quick_1000" />
             </LinearLayout>
 
             <com.google.android.material.button.MaterialButton
@@ -151,7 +151,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="56dp"
                 android:layout_marginTop="20dp"
-                android:text="Add money" />
+                android:text="@string/wallet_add_money" />
         </LinearLayout>
     </ScrollView>
 </LinearLayout>

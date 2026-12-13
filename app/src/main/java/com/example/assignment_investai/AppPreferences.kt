@@ -2,8 +2,6 @@ package com.example.assignment_investai
 
 import android.util.Log
 import io.github.jan.supabase.auth.auth
-import io.github.jan.supabase.auth.exception.AuthRestException
-import io.github.jan.supabase.exceptions.RestException
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -80,11 +78,4 @@ object AppPreferences {
 
     fun signedBalance(value: Double): String =
         if (hideBalances) "••••" else moneyWithSign(value)
-}
-
-// Supabase exception messages include request details, so show only the server's own error text.
-fun Exception.userMessage(fallback: String): String = when (this) {
-    is AuthRestException -> description ?: fallback
-    is RestException -> error
-    else -> fallback
 }

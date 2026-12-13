@@ -93,7 +93,7 @@ class LoginFragment : Fragment(R.layout.fragment_login) {
             when (event) {
                 LoginEvent.SignedIn -> host.openDashboard()
                 LoginEvent.AccountCreated -> toast(getString(R.string.auth_account_created))
-                is LoginEvent.Failed -> toast(event.reason.ifBlank { getString(R.string.auth_failed) })
+                is LoginEvent.Failed -> toast(event.reason.resolve(requireContext()))
             }
         }
     }

@@ -46,7 +46,7 @@ class InvestFragment : ScreenFragment(R.layout.invest) {
         viewModel.event.observe(viewLifecycleOwner) { event ->
             if (event == null) return@observe
             viewModel.eventHandled()
-            Toast.makeText(requireContext(), event.message, Toast.LENGTH_SHORT).show()
+            Toast.makeText(requireContext(), event.message.resolve(requireContext()), Toast.LENGTH_SHORT).show()
             event.clear?.let { clearForm(view, it) }
         }
     }
@@ -76,9 +76,9 @@ class InvestFragment : ScreenFragment(R.layout.invest) {
             val symbol = symbolEdit.typed().uppercase()
             val quantity = quantityEdit.typed().toDoubleOrNull()
 
-            symbolInput.error = if (symbol.isBlank()) "Enter a stock symbol" else null
+            symbolInput.error = if (symbol.isBlank()) getString(R.string.invest_error_symbol) else null
             quantityInput.error =
-                if (quantity == null || quantity <= 0) "Enter a valid quantity" else null
+                if (quantity == null || quantity <= 0) getString(R.string.invest_error_quantity) else null
 
             if (symbol.isNotBlank() && quantity != null && quantity > 0) {
                 viewModel.quoteTrade(isBuy = true, symbol = symbol, quantity = quantity)
@@ -101,11 +101,11 @@ class InvestFragment : ScreenFragment(R.layout.invest) {
             val quantity = quantityEdit.typed().toDoubleOrNull()
             val owned = viewModel.state.value?.owned?.get(symbol)
 
-            symbolInput.error = if (owned == null) "Choose a stock you own" else null
+            symbolInput.error = if (owned == null) getString(R.string.invest_error_not_owned) else null
             quantityInput.error = when {
                 owned == null -> null
-                quantity == null || quantity <= 0 -> "Enter a valid quantity"
-                quantity > owned -> "You only own ${formatQuantity(owned)}"
+                quantity == null || quantity <= 0 -> getString(R.string.invest_error_quantity)
+                quantity > owned -> getString(R.string.invest_error_over_owned, formatQuantity(owned))
                 else -> null
             }
 
@@ -143,12 +143,12 @@ class InvestFragment : ScreenFragment(R.layout.invest) {
             val months = durationEdit.typed().toIntOrNull()?.let { it * if (inYears) 12L else 1L }
 
             when {
-                symbol.isBlank() -> symbolInput.error = "Enter a stock symbol"
-                amount == null || amount <= 0 -> amountInput.error = "Enter a valid monthly amount"
+                symbol.isBlank() -> symbolInput.error = getString(R.string.invest_error_symbol)
+                amount == null || amount <= 0 -> amountInput.error = getString(R.string.sip_error_amount)
                 stepUp == null || stepUp < 0 || stepUp > 100 ->
-                    stepUpInput.error = "Enter a percentage between 0 and 100"
+                    stepUpInput.error = getString(R.string.sip_error_step_up)
                 months == null || months < 1 || months > 480 ->
-                    durationInput.error = if (inYears) "Enter 1 to 40 years" else "Enter 1 to 480 months"
+                    durationInput.error = if (inYears) getString(R.string.sip_error_years) else getString(R.string.sip_error_months)
                 else -> viewModel.createSip(symbol, amount, stepUp, months.toInt())
             }
         }
@@ -156,7 +156,7 @@ class InvestFragment : ScreenFragment(R.layout.invest) {
 
     private fun render(view: View, state: InvestState) {
         val balance = state.walletBalance?.let { AppPreferences.balance(it) } ?: "--"
-        view.findViewById<TextView>(R.id.invest_wallet).text = "Wallet balance: $balance"
+        view.findViewById<TextView>(R.id.invest_wallet).text = getString(R.string.invest_wallet_balance, balance)
         view.findViewById<View>(R.id.buy_button).isEnabled = !state.busy
         view.findViewById<View>(R.id.sell_button).isEnabled = !state.busy
         view.findViewById<View>(R.id.sip_button).isEnabled = !state.busy
@@ -177,9 +177,9 @@ class InvestFragment : ScreenFragment(R.layout.invest) {
             .text.toString()
         val shares = owned[symbol]
         view.findViewById<TextView>(R.id.sell_owned_hint).text = when {
-            owned.isEmpty() -> "You don't own any stocks yet"
-            shares != null -> "You own ${formatQuantity(shares)} shares of $symbol"
-            else -> "Select a stock to see how many shares you own"
+            owned.isEmpty() -> getString(R.string.invest_none_owned)
+            shares != null -> getString(R.string.invest_owned, resources.shareCount(shares), symbol)
+            else -> getString(R.string.invest_select_stock)
         }
     }
 
@@ -202,37 +202,39 @@ class InvestFragment : ScreenFragment(R.layout.invest) {
 
     // The mock payment step.
     private fun showTradeDialog(trade: PendingTrade) {
-        val action = if (trade.isBuy) "Buy" else "Sell"
-        val note = if (trade.isBuy) {
-            "This is a mock payment from your wallet."
-        } else {
-            "This is a mock sale; proceeds go to your wallet."
-        }
+        val action = getString(if (trade.isBuy) R.string.common_buy else R.string.common_sell)
+        val note = getString(
+            if (trade.isBuy) R.string.invest_buy_note else R.string.invest_sell_note
+        )
         val total = AppPreferences.usd(trade.total)
+        val message = getString(
+            R.string.invest_confirm_message, action, formatQuantity(trade.quantity),
+            trade.symbol, AppPreferences.usd(trade.price), total, note
+        )
 
         tradeDialog = MaterialAlertDialogBuilder(requireContext())
-            .setTitle("Confirm $action")
-            .setMessage(
-                "$action ${formatQuantity(trade.quantity)} x ${trade.symbol} at " +
-                    "${AppPreferences.usd(trade.price)}\nTotal: $total\n\n$note"
-            )
-            .setNegativeButton("Cancel") { _, _ -> viewModel.cancelTrade() }
-            .setPositiveButton(if (trade.isBuy) "Pay $total" else "Sell") { _, _ ->
-                viewModel.execute(trade)
-            }
+            .setTitle(getString(R.string.invest_confirm_title, action))
+            .setMessage(message)
+            .setNegativeButton(R.string.common_cancel) { _, _ -> viewModel.cancelTrade() }
+            .setPositiveButton(
+                if (trade.isBuy) getString(R.string.common_pay, total)
+                else getString(R.string.common_sell)
+            ) { _, _ -> viewModel.execute(trade) }
             .setOnCancelListener { viewModel.cancelTrade() }
             .show()
     }
 
     private fun confirmStopSip(sip: Sip) {
         MaterialAlertDialogBuilder(requireContext())
-            .setTitle("Stop this SIP?")
+            .setTitle(R.string.sip_stop_title)
             .setMessage(
-                "${sip.stockSymbol} at ${AppPreferences.usd(sip.monthlyAmount)} per month will be " +
-                    "stopped. Shares you already own are not affected."
+                getString(
+                    R.string.sip_stop_message, sip.stockSymbol,
+                    AppPreferences.usd(sip.monthlyAmount)
+                )
             )
-            .setNegativeButton("Keep it", null)
-            .setPositiveButton("Stop SIP") { _, _ -> viewModel.stopSip(sip) }
+            .setNegativeButton(R.string.sip_keep, null)
+            .setPositiveButton(R.string.sip_stop) { _, _ -> viewModel.stopSip(sip) }
             .show()
     }
 

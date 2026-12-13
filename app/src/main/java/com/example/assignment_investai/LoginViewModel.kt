@@ -11,7 +11,7 @@ import kotlinx.coroutines.launch
 sealed class LoginEvent {
     object SignedIn : LoginEvent()
     object AccountCreated : LoginEvent()
-    data class Failed(val reason: String) : LoginEvent()
+    data class Failed(val reason: UiText) : LoginEvent()
 }
 
 // Signs in or registers. A request in progress survives rotating the phone.
@@ -40,7 +40,7 @@ class LoginViewModel : ViewModel() {
                     _event.value = LoginEvent.SignedIn
                 }
             } catch (exception: Exception) {
-                _event.value = LoginEvent.Failed(exception.userMessage(""))
+                _event.value = LoginEvent.Failed(exception.userText(R.string.auth_failed))
             } finally {
                 _busy.value = false
             }

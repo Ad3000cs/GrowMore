@@ -23,7 +23,7 @@ class SettingsFragment : ScreenFragment(R.layout.settings) {
         }
         view.findViewById<TextView>(R.id.settings_email).text = viewModel.email
         view.findViewById<TextView>(R.id.settings_version).text =
-            "InvestAI version ${BuildConfig.VERSION_NAME}"
+            getString(R.string.settings_version, BuildConfig.VERSION_NAME)
 
         setUpPreferences(view)
         setUpPasswordChange(view)
@@ -87,8 +87,8 @@ class SettingsFragment : ScreenFragment(R.layout.settings) {
             val new = newEdit.text?.toString().orEmpty()
 
             when {
-                current.isBlank() -> currentInput.error = "Enter your current password"
-                new.length < 6 -> newInput.error = "Use at least 6 characters"
+                current.isBlank() -> currentInput.error = getString(R.string.settings_error_current)
+                new.length < 6 -> newInput.error = getString(R.string.settings_error_length)
                 new != confirmEdit.text?.toString().orEmpty() ->
                     confirmInput.error = getString(R.string.auth_passwords_mismatch)
                 else -> viewModel.changePassword(current, new)
@@ -98,8 +98,11 @@ class SettingsFragment : ScreenFragment(R.layout.settings) {
         viewModel.event.observe(viewLifecycleOwner) { event ->
             if (event == null) return@observe
             viewModel.eventHandled()
-            event.message?.let { Toast.makeText(requireContext(), it, Toast.LENGTH_SHORT).show() }
-            if (event.wrongPassword) currentInput.error = "Couldn't verify your current password"
+            event.message?.let {
+                val words = it.resolve(requireContext())
+                Toast.makeText(requireContext(), words, Toast.LENGTH_SHORT).show()
+            }
+            if (event.wrongPassword) currentInput.error = getString(R.string.settings_error_wrong)
             if (event.passwordChanged) {
                 currentEdit.text = null
                 newEdit.text = null
@@ -109,45 +112,30 @@ class SettingsFragment : ScreenFragment(R.layout.settings) {
     }
 
     private fun setUpAbout(view: View) {
-        fun info(buttonId: Int, title: String, message: String) {
+        fun info(buttonId: Int, title: Int, message: Int) {
             view.findViewById<MaterialButton>(buttonId).setOnClickListener {
                 MaterialAlertDialogBuilder(requireContext())
                     .setTitle(title)
                     .setMessage(message)
-                    .setPositiveButton("Close", null)
+                    .setPositiveButton(R.string.common_close, null)
                     .show()
             }
         }
 
         info(
             R.id.settings_disclaimer_button,
-            "Disclaimer",
-            "InvestAI is a demo app. All money, payments and trades are simulated. " +
-                "Nothing here is financial advice, and market data may be delayed or wrong."
+            R.string.settings_disclaimer, R.string.settings_disclaimer_text
         )
-        info(
-            R.id.settings_privacy_button,
-            "Privacy",
-            "Your email, settings, wallet, holdings and SIPs are stored in Supabase. " +
-                "Stock symbols and currency codes are sent to Twelve Data to fetch prices."
-        )
-        info(
-            R.id.settings_terms_button,
-            "Terms of use",
-            "This app is for demonstration only and is provided as is, without warranty. " +
-                "Do not rely on it for real investment decisions."
-        )
+        info(R.id.settings_privacy_button, R.string.settings_privacy, R.string.settings_privacy_text)
+        info(R.id.settings_terms_button, R.string.settings_terms, R.string.settings_terms_text)
     }
 
     private fun confirmReset() {
         MaterialAlertDialogBuilder(requireContext())
-            .setTitle("Reset demo data?")
-            .setMessage(
-                "This deletes all your holdings and SIPs and sets your wallet to " +
-                    "${AppPreferences.usd(2500.0)}. It can't be undone."
-            )
-            .setNegativeButton("Cancel", null)
-            .setPositiveButton("Reset") { _, _ -> viewModel.resetDemoData() }
+            .setTitle(R.string.settings_reset_title)
+            .setMessage(getString(R.string.settings_reset_message, AppPreferences.usd(2500.0)))
+            .setNegativeButton(R.string.common_cancel, null)
+            .setPositiveButton(R.string.settings_reset) { _, _ -> viewModel.resetDemoData() }
             .show()
     }
 }

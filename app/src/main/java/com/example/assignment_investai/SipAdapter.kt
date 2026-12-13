@@ -1,5 +1,6 @@
 package com.example.assignment_investai
 
+import android.content.res.Resources
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
@@ -25,40 +26,44 @@ class SipAdapter(private val onStop: (Sip) -> Unit) :
         private val stop: View = view.findViewById(R.id.sip_cancel_button)
 
         fun bind(sip: Sip) {
+            val resources = itemView.resources
             val amount = sipAmount(sip.monthlyAmount, sip.stepUpPercent, sip.installmentsDone)
-            title.text = "${sip.stockSymbol} · ${AppPreferences.usd(amount)} / month"
+            title.text = resources.getString(
+                R.string.sip_title, sip.stockSymbol, AppPreferences.usd(amount)
+            )
             val kind = if (sip.stepUpPercent > 0) {
-                "Step-up +${formatQuantity(sip.stepUpPercent)}% yearly"
+                resources.getString(R.string.sip_step_up, formatQuantity(sip.stepUpPercent))
             } else {
-                "Regular SIP"
+                resources.getString(R.string.sip_regular)
             }
-            detail.text = "$kind · ${describeTerm(sip)}"
+            detail.text = resources.getString(R.string.sip_detail, kind, describeTerm(resources, sip))
             stop.setOnClickListener { onStop(sip) }
         }
     }
 
     // Duration, end date and planned total; SIPs without a duration run until stopped.
-    private fun describeTerm(sip: Sip): String {
+    private fun describeTerm(resources: Resources, sip: Sip): String {
         val next = if (sip.nextRunDate <= SipRunner.today()) {
-            "Due now"
+            resources.getString(R.string.sip_due_now)
         } else {
-            "Next: ${formatPurchaseDate(sip.nextRunDate)}"
+            resources.getString(R.string.sip_next, formatPurchaseDate(sip.nextRunDate))
         }
         val months = sip.durationMonths
-            ?: return "Until stopped\nBought: ${sip.installmentsDone} · $next"
+            ?: return resources.getString(R.string.sip_until_stopped, sip.installmentsDone, next)
 
         val length = if (months % 12 == 0) {
-            "${months / 12} ${if (months == 12) "year" else "years"}"
+            resources.getQuantityString(R.plurals.year_count, months / 12, months / 12)
         } else {
-            "$months ${if (months == 1) "month" else "months"}"
+            resources.getQuantityString(R.plurals.month_count, months, months)
         }
         // The first installment is on the start date, so the last is N - 1 months after it.
         val end = LocalDate.parse(sip.startDate).plusMonths(months - 1L)
         val total = sipTotal(sip.monthlyAmount, sip.stepUpPercent, months)
 
-        return "$length · bought ${sip.installmentsDone} of $months\n" +
-            "$next · Ends: ${formatPurchaseDate(end.toString())}\n" +
-            "Planned total: ${AppPreferences.usd(total)}"
+        return resources.getString(
+            R.string.sip_term, length, sip.installmentsDone, months, next,
+            formatPurchaseDate(end.toString()), AppPreferences.usd(total)
+        )
     }
 }
 

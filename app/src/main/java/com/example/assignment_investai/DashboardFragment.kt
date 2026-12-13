@@ -28,7 +28,7 @@ class DashboardFragment : ScreenFragment(R.layout.dashboard) {
         viewModel.state.observe(viewLifecycleOwner) { state -> render(view, state, stocks) }
         viewModel.notice.observe(viewLifecycleOwner) { notice ->
             if (notice == null) return@observe
-            Toast.makeText(requireContext(), notice, Toast.LENGTH_LONG).show()
+            Toast.makeText(requireContext(), notice.resolve(requireContext()), Toast.LENGTH_LONG).show()
             viewModel.noticeShown()
         }
         viewModel.loggedOut.observe(viewLifecycleOwner) { loggedOut ->
@@ -43,22 +43,23 @@ class DashboardFragment : ScreenFragment(R.layout.dashboard) {
         }
 
         val wallet = state.walletBalance?.let { AppPreferences.balance(it) } ?: "--"
-        text(R.id.dashboard_user_email, state.name ?: "Your investment overview")
+        text(R.id.dashboard_user_email, state.name ?: getString(R.string.dashboard_overview))
         text(R.id.wallet_balance, wallet)
         text(R.id.available_cash, wallet)
         text(R.id.portfolio_value, state.portfolioValue?.let { AppPreferences.balance(it) } ?: "--")
         text(
             R.id.day_gain_loss,
             when {
-                state.dayChange != null -> "Today: ${AppPreferences.signedBalance(state.dayChange)}"
-                state.loading || state.portfolioValue == null -> "Today: --"
-                else -> "Live prices unavailable"
+                state.dayChange != null ->
+                    getString(R.string.dashboard_today, AppPreferences.signedBalance(state.dayChange))
+                state.loading || state.portfolioValue == null -> getString(R.string.dashboard_today, "--")
+                else -> getString(R.string.dashboard_prices_missing)
             }
         )
 
         view.findViewById<View>(R.id.stocks_loading).isVisible = state.loading
         view.findViewById<TextView>(R.id.market_error).apply {
-            text = state.message
+            text = state.message?.resolve(requireContext())
             isVisible = state.message != null
         }
         stocks.submitList(state.stocks)
@@ -81,7 +82,7 @@ class DashboardFragment : ScreenFragment(R.layout.dashboard) {
                 R.id.menu_add_money -> open(R.id.action_dashboard_to_wallet)
                 R.id.menu_settings -> open(R.id.action_dashboard_to_settings)
                 R.id.menu_ask_ai ->
-                    Toast.makeText(requireContext(), "Ask AI selected", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(requireContext(), R.string.dashboard_ask_ai, Toast.LENGTH_SHORT).show()
                 R.id.menu_logout -> viewModel.logout()
             }
             true

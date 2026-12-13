@@ -12,7 +12,7 @@ sealed class PortfolioItem {
         val invested: Double? = null,
         val value: Double? = null,
         val loading: Boolean = false,
-        val message: String? = null
+        val message: UiText? = null
     ) : PortfolioItem()
 
     data class Stock(val position: Position) : PortfolioItem()
@@ -45,7 +45,7 @@ class PortfolioViewModel : ViewModel() {
                 val holdings = PortfolioRepository.getHoldings()
 
                 if (holdings.isEmpty()) {
-                    val hint = "You don't own any stocks yet. Use Invest to buy your first one."
+                    val hint = uiText(R.string.portfolio_empty)
                     show(PortfolioItem.Summary(invested = 0.0, value = 0.0, message = hint))
                     return@launch
                 }
@@ -63,12 +63,11 @@ class PortfolioViewModel : ViewModel() {
                 val summary = PortfolioItem.Summary(
                     invested = total,
                     value = if (allPriced) positions.sumOf { it.value ?: 0.0 } else null,
-                    message = if (allPriced) null else "Live prices are unavailable right now (the " +
-                        "API limit may have been reached), so current value and profit/loss can't be shown."
+                    message = if (allPriced) null else uiText(R.string.portfolio_prices_unavailable)
                 )
                 show(summary, positions)
             } catch (exception: Exception) {
-                val message = exception.userMessage("Could not load your portfolio.")
+                val message = exception.userText(R.string.portfolio_load_failed)
                 show(PortfolioItem.Summary(invested = invested, message = message))
             }
         }

@@ -25,7 +25,7 @@
                 android:layout_height="56dp"
                 android:layout_gravity="start|center_vertical"
                 android:background="?attr/selectableItemBackgroundBorderless"
-                android:contentDescription="Open menu"
+                android:contentDescription="@string/dashboard_open_menu"
                 android:src="@drawable/ic_menu" />
 
         </com.google.android.material.appbar.MaterialToolbar>
@@ -44,7 +44,7 @@
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="Good morning"
+                    android:text="@string/dashboard_good_morning"
                     android:textColor="@color/invest_muted"
                     android:textSize="14sp" />
 
@@ -53,7 +53,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="4dp"
-                    android:text="Your investment overview"
+                    android:text="@string/dashboard_overview"
                     android:textColor="@color/invest_ink"
                     android:textSize="24sp"
                     android:textStyle="bold" />
@@ -74,7 +74,7 @@
                         <TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="Portfolio value"
+                            android:text="@string/dashboard_portfolio_value"
                             android:textColor="@color/white"
                             android:textSize="14sp" />
 
@@ -83,7 +83,7 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:layout_marginTop="8dp"
-                            android:text="--"
+                            android:text="@string/value_unknown"
                             android:textColor="@color/white"
                             android:textSize="32sp"
                             android:textStyle="bold" />
@@ -93,7 +93,7 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:layout_marginTop="8dp"
-                            android:text="Today: $0.00 (0.00%)"
+                            android:text="@string/dashboard_today_0_00_0"
                             android:textColor="@color/white"
                             android:textSize="14sp" />
 
@@ -123,7 +123,7 @@
                             <TextView
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
-                                android:text="Wallet balance"
+                                android:text="@string/common_wallet_balance"
                                 android:textColor="@color/invest_muted"
                                 android:textSize="13sp" />
 
@@ -132,7 +132,7 @@
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
                                 android:layout_marginTop="6dp"
-                                android:text="--"
+                                android:text="@string/value_unknown"
                                 android:textColor="@color/invest_ink"
                                 android:textSize="20sp"
                                 android:textStyle="bold" />
@@ -161,7 +161,7 @@
                             <TextView
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
-                                android:text="Available cash"
+                                android:text="@string/dashboard_available_cash"
                                 android:textColor="@color/invest_muted"
                                 android:textSize="13sp" />
 
@@ -170,7 +170,7 @@
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
                                 android:layout_marginTop="6dp"
-                                android:text="--"
+                                android:text="@string/value_unknown"
                                 android:textColor="@color/invest_ink"
                                 android:textSize="20sp"
                                 android:textStyle="bold" />
@@ -184,7 +184,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="28dp"
-                    android:text="Top stocks"
+                    android:text="@string/dashboard_top_stocks"
                     android:textColor="@color/invest_ink"
                     android:textSize="20sp"
                     android:textStyle="bold" />

@@ -8,7 +8,7 @@ import kotlinx.coroutines.launch
 import kotlin.math.round
 
 // A one-off message for the user. clearAmount is true after a successful transaction.
-data class WalletEvent(val message: String, val clearAmount: Boolean = false)
+data class WalletEvent(val message: UiText, val clearAmount: Boolean = false)
 
 private const val MAX_AMOUNT = 100_000.0
 
@@ -28,14 +28,14 @@ class WalletViewModel : ViewModel() {
     fun parseAmount(text: String): Double? = text.toDoubleOrNull()?.let { round(it * 100) / 100 }
 
     // What is wrong with the amount, or null if it can be used.
-    fun amountError(adding: Boolean, amount: Double?): String? {
+    fun amountError(adding: Boolean, amount: Double?): UiText? {
         val available = _balance.value ?: 0.0
         return when {
-            amount == null || amount <= 0 -> "Enter a valid amount"
-            amount > MAX_AMOUNT -> "Maximum is ${AppPreferences.usd(MAX_AMOUNT)} per transaction"
+            amount == null || amount <= 0 -> uiText(R.string.wallet_error_amount)
+            amount > MAX_AMOUNT -> uiText(R.string.wallet_error_max, AppPreferences.usd(MAX_AMOUNT))
             adding || amount <= available -> null
-            AppPreferences.hideBalances -> "That is more than your balance"
-            else -> "You can withdraw up to ${AppPreferences.usd(available)}"
+            AppPreferences.hideBalances -> uiText(R.string.wallet_error_over_hidden)
+            else -> uiText(R.string.wallet_error_over, AppPreferences.usd(available))
         }
     }
 
@@ -48,11 +48,11 @@ class WalletViewModel : ViewModel() {
                 } else {
                     PortfolioRepository.withdrawMoney(amount)
                 }
-                val result = if (adding) "added to your wallet" else "withdrawn"
-                _event.value = WalletEvent("${AppPreferences.usd(amount)} $result", clearAmount = true)
+                val result = if (adding) R.string.wallet_added else R.string.wallet_withdrawn
+                _event.value = WalletEvent(uiText(result, AppPreferences.usd(amount)), clearAmount = true)
                 loadBalance()
             } catch (exception: Exception) {
-                _event.value = WalletEvent(exception.userMessage("Transaction failed."))
+                _event.value = WalletEvent(exception.userText(R.string.common_transaction_failed))
             }
         }
     }
@@ -68,7 +68,7 @@ class WalletViewModel : ViewModel() {
                 AppPreferences.ensureLoaded()
                 _balance.value = PortfolioRepository.getWalletBalance()
             } catch (exception: Exception) {
-                _event.value = WalletEvent(exception.userMessage("Could not load your wallet."))
+                _event.value = WalletEvent(exception.userText(R.string.wallet_load_failed))
             }
         }
     }

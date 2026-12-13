@@ -37,7 +37,7 @@ data class PendingTrade(
 enum class InvestForm { BUY, SELL, SIP }
 
 // A one-off message, and which form to empty if something succeeded.
-data class InvestEvent(val message: String, val clear: InvestForm? = null)
+data class InvestEvent(val message: UiText, val clear: InvestForm? = null)
 
 class InvestViewModel : ViewModel() {
     private val _state = MutableLiveData(InvestState())
@@ -65,14 +65,14 @@ class InvestViewModel : ViewModel() {
                 val balance = _state.value?.walletBalance
                 if (isBuy && balance != null && trade.total > balance) {
                     val total = AppPreferences.usd(trade.total)
-                    send("Insufficient wallet balance for this $total purchase.")
+                    send(uiText(R.string.invest_insufficient, total))
                 } else {
                     _pendingTrade.value = trade
                 }
             } catch (exception: UnknownSymbolException) {
-                send("Couldn't find a price for $symbol. Check the symbol.")
+                send(uiText(R.string.invest_unknown_symbol, symbol))
             } catch (exception: Exception) {
-                send(exception.message ?: "Could not fetch the price.")
+                send(exception.userText(R.string.invest_price_failed))
             } finally {
                 update { copy(busy = false) }
             }
@@ -88,19 +88,19 @@ class InvestViewModel : ViewModel() {
         update { copy(busy = true) }
         viewModelScope.launch {
             try {
-                val shares = "${formatQuantity(trade.quantity)} x ${trade.symbol}"
+                val quantity = formatQuantity(trade.quantity)
                 if (trade.isBuy) {
                     PortfolioRepository.buyStock(
                         trade.symbol, trade.name, trade.quantity, trade.price, AppPreferences.buyerName()
                     )
-                    send("Bought $shares", InvestForm.BUY)
+                    send(uiText(R.string.invest_bought, quantity, trade.symbol), InvestForm.BUY)
                 } else {
                     PortfolioRepository.sellStock(trade.symbol, trade.quantity, trade.price)
-                    send("Sold $shares", InvestForm.SELL)
+                    send(uiText(R.string.invest_sold, quantity, trade.symbol), InvestForm.SELL)
                 }
                 reload()
             } catch (exception: Exception) {
-                send(exception.userMessage("Transaction failed."))
+                send(exception.userText(R.string.common_transaction_failed))
             } finally {
                 update { copy(busy = false) }
             }
@@ -119,18 +119,17 @@ class InvestViewModel : ViewModel() {
 
                 val result = SipRunner.runDue(mapOf(symbol to quote.price))
                 val message = when {
-                    symbol in result.bought -> "SIP started and first $symbol installment bought"
+                    symbol in result.bought -> uiText(R.string.sip_started_and_bought, symbol)
                     result.shortOfFunds ->
-                        "SIP started. Add money to your wallet for the first installment."
-                    else -> "SIP started for $symbol"
+                        uiText(R.string.sip_started_no_funds)
+                    else -> uiText(R.string.sip_started, symbol)
                 }
                 send(message, InvestForm.SIP)
                 reload()
             } catch (exception: UnknownSymbolException) {
-                send("Couldn't find a price for $symbol. Check the symbol.")
+                send(uiText(R.string.invest_unknown_symbol, symbol))
             } catch (exception: Exception) {
-                // Price errors are already readable; database errors need the server's text.
-                send(exception.userMessage(exception.message ?: "Could not start the SIP."))
+                send(exception.userText(R.string.sip_start_failed))
             } finally {
                 update { copy(busy = false) }
             }
@@ -141,10 +140,10 @@ class InvestViewModel : ViewModel() {
         viewModelScope.launch {
             try {
                 PortfolioRepository.cancelSip(sip.id)
-                send("SIP stopped")
+                send(uiText(R.string.sip_stopped))
                 reloadSips()
             } catch (exception: Exception) {
-                send(exception.userMessage("Could not stop the SIP."))
+                send(exception.userText(R.string.sip_stop_failed))
             }
         }
     }
@@ -163,7 +162,7 @@ class InvestViewModel : ViewModel() {
             update { copy(walletBalance = wallet, owned = owned, loaded = true) }
             reloadSips()
         } catch (exception: Exception) {
-            send(exception.userMessage("Could not load your data."))
+            send(exception.userText(R.string.invest_load_failed))
         }
     }
 
@@ -172,7 +171,7 @@ class InvestViewModel : ViewModel() {
         update { copy(sips = sips) }
     }
 
-    private fun send(message: String, clear: InvestForm? = null) {
+    private fun send(message: UiText, clear: InvestForm? = null) {
         _event.value = InvestEvent(message, clear)
     }
 

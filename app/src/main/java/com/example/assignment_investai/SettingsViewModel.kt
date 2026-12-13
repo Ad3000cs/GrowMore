@@ -15,7 +15,7 @@ data class SettingsState(
 )
 
 data class SettingsEvent(
-    val message: String? = null,
+    val message: UiText? = null,
     val wrongPassword: Boolean = false,
     val passwordChanged: Boolean = false
 )
@@ -37,7 +37,7 @@ class SettingsViewModel : ViewModel() {
             AppPreferences.ensureLoaded()
             val stored = AppPreferences.settings
             if (stored == null) {
-                _event.value = SettingsEvent("Could not load your settings.")
+                _event.value = SettingsEvent(uiText(R.string.settings_load_failed))
             } else {
                 update { copy(stored = stored) }
             }
@@ -52,11 +52,13 @@ class SettingsViewModel : ViewModel() {
                 AppPreferences.settings = saved
                 update { copy(stored = saved) }
                 _event.value = SettingsEvent(
-                    if (AppPreferences.applyCurrency(saved.currency)) "Settings saved"
-                    else "Saved, but the exchange rate is unavailable. Showing USD for now."
+                    uiText(
+                        if (AppPreferences.applyCurrency(saved.currency)) R.string.settings_saved
+                        else R.string.settings_saved_no_rate
+                    )
                 )
             } catch (exception: Exception) {
-                _event.value = SettingsEvent("Could not save your settings.")
+                _event.value = SettingsEvent(uiText(R.string.settings_save_failed))
             } finally {
                 update { copy(saving = false) }
             }
@@ -79,9 +81,9 @@ class SettingsViewModel : ViewModel() {
                     return@launch
                 }
                 SupabaseClient.client.auth.updateUser { password = newPassword }
-                _event.value = SettingsEvent("Password changed", passwordChanged = true)
+                _event.value = SettingsEvent(uiText(R.string.settings_password_changed), passwordChanged = true)
             } catch (exception: Exception) {
-                _event.value = SettingsEvent("Could not change the password. Try a different one.")
+                _event.value = SettingsEvent(uiText(R.string.settings_password_failed))
             } finally {
                 update { copy(changingPassword = false) }
             }
@@ -92,9 +94,9 @@ class SettingsViewModel : ViewModel() {
         viewModelScope.launch {
             _event.value = try {
                 PortfolioRepository.resetDemoData()
-                SettingsEvent("Demo data reset")
+                SettingsEvent(uiText(R.string.settings_reset_done))
             } catch (exception: Exception) {
-                SettingsEvent("Could not reset your data.")
+                SettingsEvent(uiText(R.string.settings_reset_failed))
             }
         }
     }

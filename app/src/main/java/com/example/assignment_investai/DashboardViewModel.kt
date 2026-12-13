@@ -19,7 +19,7 @@ data class DashboardState(
     val dayChange: Double? = null,
     val stocks: List<StockQuote> = emptyList(),
     val loading: Boolean = true,
-    val message: String? = null
+    val message: UiText? = null
 )
 
 class DashboardViewModel : ViewModel() {
@@ -30,8 +30,8 @@ class DashboardViewModel : ViewModel() {
     val loggedOut: LiveData<Boolean> get() = _loggedOut
 
     // A one-off message about SIPs bought, or waiting for money.
-    private val _notice = MutableLiveData<String?>()
-    val notice: LiveData<String?> get() = _notice
+    private val _notice = MutableLiveData<UiText?>()
+    val notice: LiveData<UiText?> get() = _notice
 
     // This ViewModel outlives a visit to another screen, so it has to know when to reload.
     private var stale = true
@@ -59,7 +59,7 @@ class DashboardViewModel : ViewModel() {
                 SupabaseClient.client.auth.signOut()
                 _loggedOut.value = true
             } catch (exception: Exception) {
-                update { copy(message = "Couldn't log out. Check your connection.") }
+                update { copy(message = uiText(R.string.dashboard_logout_failed)) }
             }
         }
     }
@@ -75,7 +75,7 @@ class DashboardViewModel : ViewModel() {
 
         // Wallet and holdings come from Supabase, so they show even if prices fail.
         var holdings: List<Holding>? = null
-        var loadError: String? = null
+        var loadError: UiText? = null
         try {
             val wallet = PortfolioRepository.getWalletBalance()
             update { copy(walletBalance = wallet) }
@@ -83,7 +83,7 @@ class DashboardViewModel : ViewModel() {
         } catch (exception: CancellationException) {
             throw exception
         } catch (exception: Exception) {
-            loadError = exception.userMessage("Could not load your wallet.")
+            loadError = exception.userText(R.string.wallet_load_failed)
         }
 
         // The top stocks, plus anything else the user owns so the total is complete.
@@ -101,10 +101,9 @@ class DashboardViewModel : ViewModel() {
                 stocks = topStocks,
                 loading = false,
                 message = loadError ?: when {
-                    atCost -> "Live market prices are unavailable right now (the API limit may " +
-                        "have been reached). Your portfolio is shown at purchase cost."
+                    atCost -> uiText(R.string.dashboard_prices_at_cost)
                     topStocks.size < TOP_STOCKS.size ->
-                        "Market prices are unavailable right now (the API limit may have been reached)."
+                        uiText(R.string.dashboard_prices_unavailable)
                     else -> null
                 }
             )
@@ -115,14 +114,14 @@ class DashboardViewModel : ViewModel() {
         try {
             val result = SipRunner.runDue()
             if (result.bought.isNotEmpty()) {
-                _notice.value = "SIP bought: ${result.bought.joinToString()}"
+                _notice.value = uiText(R.string.dashboard_sip_bought, result.bought.joinToString())
             } else if (result.shortOfFunds) {
-                _notice.value = "A SIP is due, but your wallet balance is too low."
+                _notice.value = uiText(R.string.dashboard_sip_no_funds)
             }
         } catch (exception: CancellationException) {
             throw exception
         } catch (exception: Exception) {
-            _notice.value = exception.userMessage("Could not run your SIPs.")
+            _notice.value = exception.userText(R.string.dashboard_sip_failed)
         }
     }
 

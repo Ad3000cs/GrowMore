@@ -53,7 +53,7 @@ class PortfolioAdapter(
             value.text = summary.value?.let { AppPreferences.balance(it) } ?: "--"
             invested.text = summary.invested?.let { AppPreferences.balance(it) } ?: "--"
             loading.isVisible = summary.loading
-            message.text = summary.message
+            message.text = summary.message?.resolve(itemView.context)
             message.isVisible = summary.message != null
 
             val ink = ContextCompat.getColor(itemView.context, R.color.invest_ink)
@@ -91,9 +91,15 @@ class PortfolioAdapter(
         fun bind(position: Position) {
             symbol.text = position.symbol
             name.text = position.name
-            shares.text = "${formatQuantity(position.quantity)} shares · avg " +
+            val resources = itemView.resources
+            shares.text = resources.getString(
+                R.string.portfolio_shares_average,
+                resources.shareCount(position.quantity),
                 AppPreferences.balance(position.averagePrice)
-            invested.text = "Purchase total ${AppPreferences.balance(position.invested)}"
+            )
+            invested.text = resources.getString(
+                R.string.portfolio_purchase_total, AppPreferences.balance(position.invested)
+            )
             value.text = position.value?.let { AppPreferences.balance(it) } ?: "--"
             bindProfit(profit, profitPercent, position.invested, position.value)
             bindLots(position)
@@ -120,9 +126,12 @@ class PortfolioAdapter(
                 val worth = position.price?.let { it * lot.quantity }
 
                 row.findViewById<TextView>(R.id.lot_date).text = formatPurchaseDate(lot.purchaseDate)
-                row.findViewById<TextView>(R.id.lot_detail).text =
-                    "${formatQuantity(lot.quantity)} shares × " +
-                        "${AppPreferences.balance(lot.purchasePrice)} = ${AppPreferences.balance(cost)}"
+                row.findViewById<TextView>(R.id.lot_detail).text = lots.resources.getString(
+                    R.string.portfolio_lot_detail,
+                    lots.resources.shareCount(lot.quantity),
+                    AppPreferences.balance(lot.purchasePrice),
+                    AppPreferences.balance(cost)
+                )
                 row.findViewById<TextView>(R.id.lot_value).text =
                     worth?.let { AppPreferences.balance(it) } ?: "--"
                 bindProfit(row.findViewById(R.id.lot_pl), null, cost, worth)
@@ -145,7 +154,8 @@ class PortfolioAdapter(
         val color = if (worth >= cost) GAIN_COLOR else LOSS_COLOR
         amountView.setTextColor(color)
         if (percentView == null) {
-            amountView.text = "$amount ($percent)"
+            amountView.text =
+                amountView.context.getString(R.string.portfolio_profit_percent, amount, percent)
         } else {
             amountView.text = amount
             percentView.text = percent

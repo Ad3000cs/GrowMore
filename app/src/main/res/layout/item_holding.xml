@@ -98,7 +98,7 @@
                 android:layout_width="24dp"
                 android:layout_height="24dp"
                 android:layout_marginStart="8dp"
-                android:contentDescription="Show purchases"
+                android:contentDescription="@string/portfolio_show_purchases"
                 android:src="@drawable/ic_expand_more" />
         </LinearLayout>
 

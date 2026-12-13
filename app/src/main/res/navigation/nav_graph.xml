@@ -8,7 +8,7 @@
     <fragment
         android:id="@+id/loginFragment"
         android:name="com.example.assignment_investai.LoginFragment"
-        android:label="Login"
+        android:label="@string/title_login"
         tools:layout="@layout/fragment_login">
         <action
             android:id="@+id/action_login_to_dashboard"
@@ -20,7 +20,7 @@
     <fragment
         android:id="@+id/dashboardFragment"
         android:name="com.example.assignment_investai.DashboardFragment"
-        android:label="Dashboard"
+        android:label="@string/title_dashboard"
         tools:layout="@layout/dashboard">
         <action
             android:id="@+id/action_dashboard_to_invest"
@@ -39,25 +39,25 @@
     <fragment
         android:id="@+id/investFragment"
         android:name="com.example.assignment_investai.InvestFragment"
-        android:label="Invest"
+        android:label="@string/common_invest"
         tools:layout="@layout/invest" />
 
     <fragment
         android:id="@+id/portfolioFragment"
         android:name="com.example.assignment_investai.PortfolioFragment"
-        android:label="Portfolio"
+        android:label="@string/common_portfolio"
         tools:layout="@layout/portfolio" />
 
     <fragment
         android:id="@+id/walletFragment"
         android:name="com.example.assignment_investai.WalletFragment"
-        android:label="Wallet"
+        android:label="@string/common_wallet"
         tools:layout="@layout/wallet" />
 
     <fragment
         android:id="@+id/settingsFragment"
         android:name="com.example.assignment_investai.SettingsFragment"
-        android:label="Settings"
+        android:label="@string/common_settings"
         tools:layout="@layout/settings" />
 
     <!-- Logging out clears the whole back stack. -->

@@ -17,13 +17,13 @@
             android:layout_width="56dp"
             android:layout_height="56dp"
             android:background="?attr/selectableItemBackgroundBorderless"
-            android:contentDescription="Back"
+            android:contentDescription="@string/common_back"
             android:src="@drawable/ic_back" />
 
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="Invest"
+            android:text="@string/common_invest"
             android:textColor="@color/invest_ink"
             android:textSize="20sp"
             android:textStyle="bold" />
@@ -44,7 +44,7 @@
                 android:id="@+id/invest_wallet"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="Wallet balance: $0.00"
+                android:text="@string/invest_wallet_balance_0_00"
                 android:textColor="@color/invest_muted"
                 android:textSize="14sp" />
 
@@ -62,7 +62,7 @@
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
-                    android:text="Buy" />
+                    android:text="@string/common_buy" />
 
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/mode_sell"
@@ -70,7 +70,7 @@
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
-                    android:text="Sell" />
+                    android:text="@string/common_sell" />
 
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/mode_sip"
@@ -78,7 +78,7 @@
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
-                    android:text="SIP" />
+                    android:text="@string/invest_sip" />
             </com.google.android.material.button.MaterialButtonToggleGroup>
 
             <!-- BUY -->
@@ -94,7 +94,7 @@
                     style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:hint="Stock symbol (e.g. AAPL)">
+                    android:hint="@string/invest_stock_symbol_e_g">
 
                     <com.google.android.material.textfield.TextInputEditText
                         android:id="@+id/buy_symbol_edit"
@@ -110,7 +110,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="12dp"
-                    android:hint="Quantity">
+                    android:hint="@string/invest_quantity">
 
                     <com.google.android.material.textfield.TextInputEditText
                         android:id="@+id/buy_quantity_edit"
@@ -125,7 +125,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="56dp"
                     android:layout_marginTop="20dp"
-                    android:text="Buy" />
+                    android:text="@string/common_buy" />
             </LinearLayout>
 
             <!-- SELL -->
@@ -142,7 +142,7 @@
                     style="@style/Widget.Material3.TextInputLayout.OutlinedBox.ExposedDropdownMenu"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:hint="Stock from your portfolio">
+                    android:hint="@string/invest_stock_from_your_portfolio">
 
                     <com.google.android.material.textfield.MaterialAutoCompleteTextView
                         android:id="@+id/sell_symbol_dropdown"
@@ -156,7 +156,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="6dp"
-                    android:text="Select a stock to see how many shares you own"
+                    android:text="@string/invest_select_stock"
                     android:textColor="@color/invest_muted"
                     android:textSize="13sp" />
 
@@ -166,7 +166,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="12dp"
-                    android:hint="Quantity to sell">
+                    android:hint="@string/invest_quantity_to_sell">
 
                     <com.google.android.material.textfield.TextInputEditText
                         android:id="@+id/sell_quantity_edit"
@@ -181,7 +181,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="56dp"
                     android:layout_marginTop="20dp"
-                    android:text="Sell" />
+                    android:text="@string/common_sell" />
             </LinearLayout>
 
             <!-- SIP -->
@@ -198,7 +198,7 @@
                     style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:hint="Stock symbol (e.g. AAPL)">
+                    android:hint="@string/invest_stock_symbol_e_g">
 
                     <com.google.android.material.textfield.TextInputEditText
                         android:id="@+id/sip_symbol_edit"
@@ -214,7 +214,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="12dp"
-                    android:hint="Monthly amount (USD)">
+                    android:hint="@string/invest_monthly_amount_usd">
 
                     <com.google.android.material.textfield.TextInputEditText
                         android:id="@+id/sip_amount_edit"
@@ -237,7 +237,7 @@
                         android:layout_height="wrap_content"
                         android:layout_marginEnd="12dp"
                         android:layout_weight="1"
-                        android:hint="Duration">
+                        android:hint="@string/invest_duration">
 
                         <com.google.android.material.textfield.TextInputEditText
                             android:id="@+id/sip_duration_edit"
@@ -261,13 +261,13 @@
                         style="?attr/materialButtonOutlinedStyle"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="Months" />
+                        android:text="@string/invest_months" />
                     <com.google.android.material.button.MaterialButton
                         android:id="@+id/sip_unit_years"
                         style="?attr/materialButtonOutlinedStyle"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="Years" />
+                        android:text="@string/invest_years" />
                     </com.google.android.material.button.MaterialButtonToggleGroup>
                 </LinearLayout>
 
@@ -276,7 +276,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="12dp"
-                    android:text="Step-up SIP (raise amount every year)"
+                    android:text="@string/invest_step_up_sip_raise"
                     android:textColor="@color/invest_ink" />
 
                 <com.google.android.material.textfield.TextInputLayout
@@ -285,7 +285,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="8dp"
-                    android:hint="Yearly increase (%)"
+                    android:hint="@string/invest_yearly_increase"
                     android:visibility="gone">
 
                     <com.google.android.material.textfield.TextInputEditText
@@ -301,13 +301,13 @@
                     android:layout_width="match_parent"
                     android:layout_height="56dp"
                     android:layout_marginTop="20dp"
-                    android:text="Start SIP" />
+                    android:text="@string/invest_start_sip" />
 
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="28dp"
-                    android:text="Your SIPs"
+                    android:text="@string/invest_your_sips"
                     android:textColor="@color/invest_ink"
                     android:textSize="20sp"
                     android:textStyle="bold" />
@@ -317,7 +317,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="8dp"
-                    android:text="No active SIPs yet"
+                    android:text="@string/invest_no_active_sips_yet"
                     android:textColor="@color/invest_muted" />
 
                 <androidx.recyclerview.widget.RecyclerView
