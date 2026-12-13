@@ -1,5 +1,6 @@
 package com.example.assignment_investai
 
+import android.view.View
 import android.widget.ImageButton
 import androidx.fragment.app.viewModels
 import androidx.navigation.fragment.findNavController
@@ -10,8 +11,7 @@ import androidx.recyclerview.widget.SimpleItemAnimator
 class PortfolioFragment : ScreenFragment(R.layout.portfolio) {
     private val viewModel: PortfolioViewModel by viewModels()
 
-    override fun bind(host: MainActivity) {
-        val view = requireView()
+    override fun bind(view: View) {
         view.findViewById<ImageButton>(R.id.portfolio_back_button).setOnClickListener {
             findNavController().popBackStack()
         }

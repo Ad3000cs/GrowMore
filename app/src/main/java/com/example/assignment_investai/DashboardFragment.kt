@@ -19,8 +19,7 @@ class DashboardFragment : ScreenFragment(R.layout.dashboard) {
     private val viewModel: DashboardViewModel by viewModels()
     private var closeDrawerOnBack: OnBackPressedCallback? = null
 
-    override fun bind(host: MainActivity) {
-        val view = requireView()
+    override fun bind(view: View) {
         setUpMenu(view)
 
         val stocks = StockAdapter()

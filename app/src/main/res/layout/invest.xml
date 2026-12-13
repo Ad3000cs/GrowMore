@@ -320,12 +320,13 @@
                     android:text="No active SIPs yet"
                     android:textColor="@color/invest_muted" />
 
-                <LinearLayout
-                    android:id="@+id/sip_list_container"
+                <androidx.recyclerview.widget.RecyclerView
+                    android:id="@+id/sip_list"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="12dp"
-                    android:orientation="vertical" />
+                    android:nestedScrollingEnabled="false"
+                    app:layoutManager="androidx.recyclerview.widget.LinearLayoutManager" />
             </LinearLayout>
 
         </LinearLayout>

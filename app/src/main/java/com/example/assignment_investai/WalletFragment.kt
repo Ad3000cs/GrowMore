@@ -16,8 +16,7 @@ import com.google.android.material.textfield.TextInputLayout
 class WalletFragment : ScreenFragment(R.layout.wallet) {
     private val viewModel: WalletViewModel by viewModels()
 
-    override fun bind(host: MainActivity) {
-        val view = requireView()
+    override fun bind(view: View) {
         val balanceView = view.findViewById<TextView>(R.id.wallet_screen_balance)
         val toggle = view.findViewById<MaterialButtonToggleGroup>(R.id.wallet_mode_toggle)
         val submit = view.findViewById<MaterialButton>(R.id.wallet_submit_button)

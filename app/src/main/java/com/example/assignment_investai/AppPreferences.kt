@@ -1,6 +1,7 @@
 package com.example.assignment_investai
 
 import android.util.Log
+import io.github.jan.supabase.auth.exception.AuthRestException
 import io.github.jan.supabase.exceptions.RestException
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -75,4 +76,8 @@ object AppPreferences {
 }
 
 // Supabase exception messages include request details, so show only the server's own error text.
-fun Exception.userMessage(fallback: String): String = (this as? RestException)?.error ?: fallback
+fun Exception.userMessage(fallback: String): String = when (this) {
+    is AuthRestException -> description ?: fallback
+    is RestException -> error
+    else -> fallback
+}

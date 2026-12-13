@@ -1,5 +1,7 @@
 package com.example.assignment_investai
 
+import kotlin.math.pow
+
 // Plain Kotlin with no Android code, so these calculations can be unit tested.
 
 // One stock the user owns, made up of one or more purchases.
@@ -36,3 +38,7 @@ fun valueToday(holdings: List<Holding>, quotes: Map<String, StockQuote>): ValueT
     }
     return ValueToday(value, change)
 }
+
+// Total paid over a SIP's term. A step-up raises the monthly amount once every 12 installments.
+fun sipTotal(monthlyAmount: Double, stepUpPercent: Double, months: Int): Double =
+    (0 until months).sumOf { monthlyAmount * (1 + stepUpPercent / 100).pow(it / 12) }
