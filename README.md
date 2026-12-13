@@ -3,10 +3,10 @@
 ## Student information
 
 - **Student name:** Advait Mathur
-- **Student ID:** _to be completed_
+- **Student ID:** 123104113
 - **Module:** Mobile Applications Design (CS4415)
-- **Programme:** _to be completed_
-- **Submission date:** _to be completed_
+- **Programme:** BSc (Hons) Computer Science CK401
+- **Submission date:** 14/12/2026
 
 ## App overview
 
@@ -91,7 +91,7 @@ Grow More is an Android app for **practising stock investing without risking rea
    This file is ignored by Git. **Never commit real keys.**
 6. **Sync and run.** Choose **File → Sync Project with Gradle Files**, then **Run**.
 7. **First use.** Register, log in, open **Add money to wallet**, then buy a stock under **Invest**.
-8. If creation of [Supabase](https://supabase.com) and [Twelve Data](https://twelvedata.com) account is not possible, kindly refer to API keys shared by the student via E-mail.
+8. If creation of [Supabase](https://supabase.com) and [Twelve Data](https://twelvedata.com) account is not possible, kindly contact the student at 123104113@umail.ucc.ie.
 
 ## Permissions, accounts, API keys and external services
 
@@ -244,7 +244,7 @@ Problems found during testing and since fixed:
 
 ### Evaluation
 
-All five objectives are implemented: live portfolio values, confirmed buying and selling, automatic regular and step-up SIPs, private per-user data in the cloud, and a ViewModel, repository and Navigation structure. The weakest areas are the dependence on a strictly limited free data plan, and test coverage that stops short of ViewModels and database functions.
+All five objectives are implemented: live portfolio values, confirmed buying and selling, automatic regular and step-up SIPs, private per-user data in the cloud, and a ViewModel, repository and Navigation structure. The main weaknesses are the Twelve Data API limits and the fact that there are no written tests for the ViewModels or database functions yet.
 
 ## Limitations and future improvements
 
@@ -282,7 +282,7 @@ All five objectives are implemented: live portfolio values, confirmed buying and
 - **Resource 4:** Supabase documentation and supabase-kt – https://supabase.com/docs
 - **Resource 5:** Twelve Data API documentation – https://twelvedata.com/docs
 - **Resource 6:** Material Design and Material Components for Android; menu and arrow icons from Material Icons (Apache 2.0).
-- **Resource 7:** AI assistance – Claude (Anthropic) was used to make a plan of the application, help find and fix bugs and polish documentation. 
+- **Resource 7:** AI assistance – Claude (Anthropic) was used during application planning, debugging assistance and documentation improvements. 
 
 No external images or datasets are bundled with the app.
 
