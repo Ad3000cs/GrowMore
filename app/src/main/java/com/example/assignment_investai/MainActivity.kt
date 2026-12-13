@@ -8,6 +8,8 @@ import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.lifecycle.lifecycleScope
+import androidx.navigation.NavController
+import androidx.navigation.fragment.NavHostFragment
 import com.google.android.material.button.MaterialButton
 import com.google.android.material.button.MaterialButtonToggleGroup
 import com.google.android.material.textfield.TextInputEditText
@@ -36,82 +38,43 @@ import com.google.android.material.textfield.MaterialAutoCompleteTextView
 
 class UnknownSymbolException(symbol: String) : Exception("No market data found for $symbol")
 
-private const val KEY_SCREEN = "current_screen"
-private const val SCREEN_LOGIN = "login"
-private const val SCREEN_DASHBOARD = "dashboard"
-private const val SCREEN_INVEST = "invest"
-private const val SCREEN_PORTFOLIO = "portfolio"
-private const val SCREEN_WALLET = "wallet"
-private const val SCREEN_SETTINGS = "settings"
-
 class MainActivity : AppCompatActivity() {
-    private var currentScreen = SCREEN_LOGIN
+    private val navController: NavController
+        get() = (supportFragmentManager.findFragmentById(R.id.nav_host) as NavHostFragment).navController
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         setContentView(R.layout.activity_main)
-        setupLoginScreen()
-        restoreSession(savedInstanceState?.getString(KEY_SCREEN))
-    }
 
-    // Android recreates the activity on rotation, so remember which screen was open.
-    override fun onSaveInstanceState(outState: Bundle) {
-        super.onSaveInstanceState(outState)
-        outState.putString(KEY_SCREEN, currentScreen)
-    }
-
-    // If the user is already signed in, skip Login and reopen the screen they were on.
-    private fun restoreSession(savedScreen: String?) {
-        val loginRoot = findViewById<View>(R.id.main)
-        loginRoot.visibility = View.INVISIBLE // avoids a flash of the login form
-        currentScreen = savedScreen ?: SCREEN_LOGIN
-
-        lifecycleScope.launch {
-            SupabaseClient.client.auth.awaitInitialization()
-            if (SupabaseClient.client.auth.currentSessionOrNull() == null) {
-                currentScreen = SCREEN_LOGIN
-                loginRoot.visibility = View.VISIBLE
-                return@launch
-            }
-            when (savedScreen) {
-                SCREEN_INVEST -> showInvest()
-                SCREEN_PORTFOLIO -> showPortfolio()
-                SCREEN_WALLET -> showWallet()
-                SCREEN_SETTINGS -> showSettings()
-                else -> showDashboard()
-            }
-        }
-    }
-
-    // Runs after every setContentView(). Android doesn't reliably re-dispatch window insets
-    // when the content of an existing window is swapped, so we apply the status/navigation
-    // bar padding ourselves. This keeps headers from sliding under the status bar.
-    override fun onContentChanged() {
-        super.onContentChanged()
-        dashboardJob?.cancel()
-
-        val root = findViewById<android.view.ViewGroup>(android.R.id.content).getChildAt(0) ?: return
-        // DrawerLayout ignores its own padding, so pad its main content (first child) instead.
-        val target = if (root is androidx.drawerlayout.widget.DrawerLayout) root.getChildAt(0) else root
-
-        ViewCompat.setOnApplyWindowInsetsListener(target) { view, insets ->
+        // Status/navigation bar padding for every screen, applied once on the container.
+        ViewCompat.setOnApplyWindowInsetsListener(findViewById(R.id.main)) { view, insets ->
             val bars = insets.getInsets(
                 WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout()
             )
             view.setPadding(bars.left, bars.top, bars.right, bars.bottom)
-            insets
+            WindowInsetsCompat.CONSUMED
         }
-        ViewCompat.requestApplyInsets(target)
     }
 
-    private fun setupLoginScreen() {
-        ViewCompat.setOnApplyWindowInsetsListener(findViewById(R.id.main)) { v, insets ->
-            val systemBars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
-            v.setPadding(systemBars.left, systemBars.top, systemBars.right, systemBars.bottom)
-            insets
-        }
+    // ---------------- Navigation ----------------
 
+    // An action only runs from the screen it belongs to, so a double tap can't crash.
+    private fun navigate(actionId: Int) {
+        if (navController.currentDestination?.getAction(actionId) != null) {
+            navController.navigate(actionId)
+        }
+    }
+
+    fun openDashboard() = navigate(R.id.action_login_to_dashboard)
+
+    fun openLogin() = navigate(R.id.action_global_logout)
+
+    private fun goBack() {
+        navController.popBackStack()
+    }
+
+    fun setupLoginScreen() {
         val modeToggle = findViewById<MaterialButtonToggleGroup>(R.id.auth_mode_toggle)
         val greeting = findViewById<TextView>(R.id.greeting)
         val subtitle = findViewById<TextView>(R.id.subtitle)
@@ -121,7 +84,6 @@ class MainActivity : AppCompatActivity() {
         val emailEdit = findViewById<TextInputEditText>(R.id.email_edit)
         val passwordEdit = findViewById<TextInputEditText>(R.id.password_edit)
         val confirmPasswordEdit = findViewById<TextInputEditText>(R.id.confirm_password_edit)
-        val forgotPassword = findViewById<TextView>(R.id.forgot_password)
         val continueButton = findViewById<MaterialButton>(R.id.continue_button)
         val accountPromptLabel = findViewById<TextView>(R.id.account_prompt_label)
         val accountPromptAction = findViewById<TextView>(R.id.account_prompt_action)
@@ -172,7 +134,7 @@ class MainActivity : AppCompatActivity() {
                             this.email = email
                             this.password = password
                         }
-                        showDashboard()
+                        openDashboard()
                     }
                 } catch (exception: Exception) {
                     android.widget.Toast.makeText(
@@ -203,7 +165,6 @@ class MainActivity : AppCompatActivity() {
             greeting.setText(if (registering) R.string.auth_register_greeting else R.string.auth_greeting)
             subtitle.setText(if (registering) R.string.auth_register_subtitle else R.string.auth_subtitle)
             confirmPassword.visibility = if (registering) View.VISIBLE else View.GONE
-            forgotPassword.visibility = if (registering) View.GONE else View.VISIBLE
             continueButton.setText(if (registering) R.string.auth_create_account else R.string.auth_continue)
             accountPromptLabel.setText(
                 if (registering) R.string.auth_already_account else R.string.auth_new_here
@@ -221,10 +182,7 @@ class MainActivity : AppCompatActivity() {
         val changePercent: Double
     )
 
-    private fun showDashboard(){
-        currentScreen = SCREEN_DASHBOARD
-        setContentView(R.layout.dashboard)
-
+    fun bindDashboard() {
         val drawer = findViewById<androidx.drawerlayout.widget.DrawerLayout>(
             R.id.dashboard_drawer
         )
@@ -235,11 +193,15 @@ class MainActivity : AppCompatActivity() {
         findViewById<com.google.android.material.navigation.NavigationView>(
             R.id.navigation_view
         ).setNavigationItemSelectedListener { item ->
+            // Close instantly, before any screen change. NavigationView takes over system Back
+            // while the drawer is open and only releases it once the drawer reports closed.
+            drawer.closeDrawer(GravityCompat.START, false)
+
             when (item.itemId) {
-                R.id.menu_invest -> showInvest()
-                R.id.menu_portfolio -> showPortfolio()
-                R.id.menu_add_money -> showWallet()
-                R.id.menu_settings -> showSettings()
+                R.id.menu_invest -> navigate(R.id.action_dashboard_to_invest)
+                R.id.menu_portfolio -> navigate(R.id.action_dashboard_to_portfolio)
+                R.id.menu_add_money -> navigate(R.id.action_dashboard_to_wallet)
+                R.id.menu_settings -> navigate(R.id.action_dashboard_to_settings)
                 R.id.menu_ask_ai -> showMessage("Ask AI selected")
 
                 R.id.menu_logout -> {
@@ -248,11 +210,10 @@ class MainActivity : AppCompatActivity() {
                         settings = null
                         currencySymbol = "$"
                         currencyRate = 1.0
-                        showLogin()
+                        openLogin()
                     }
                 }
             }
-            drawer.closeDrawer(GravityCompat.START)
             true
         }
 
@@ -265,6 +226,10 @@ class MainActivity : AppCompatActivity() {
     }
 
     private var dashboardJob: Job? = null
+
+    fun cancelDashboardLoading() {
+        dashboardJob?.cancel()
+    }
 
     private fun loadDashboardData(){
         val loading = findViewById<android.widget.ProgressBar>(R.id.stocks_loading)
@@ -445,12 +410,9 @@ class MainActivity : AppCompatActivity() {
         if (value % 1.0 == 0.0) value.toLong().toString()
         else String.format(Locale.US, "%.4f", value).trimEnd('0').trimEnd('.')
 
-    private fun showInvest() {
-        currentScreen = SCREEN_INVEST
-        setContentView(R.layout.invest)
-
+    fun bindInvest() {
         findViewById<android.widget.ImageButton>(R.id.invest_back_button).setOnClickListener {
-            showDashboard()
+            goBack()
         }
 
         val toggle = findViewById<MaterialButtonToggleGroup>(R.id.invest_mode_toggle)
@@ -791,12 +753,9 @@ class MainActivity : AppCompatActivity() {
 
     // ---------------- Portfolio screen ----------------
 
-    private fun showPortfolio() {
-        currentScreen = SCREEN_PORTFOLIO
-        setContentView(R.layout.portfolio)
-
+    fun bindPortfolio() {
         findViewById<android.widget.ImageButton>(R.id.portfolio_back_button).setOnClickListener {
-            showDashboard()
+            goBack()
         }
 
         loadPortfolio()
@@ -969,12 +928,9 @@ class MainActivity : AppCompatActivity() {
 
     private var walletScreenBalance = 0.0
 
-    private fun showWallet() {
-        currentScreen = SCREEN_WALLET
-        setContentView(R.layout.wallet)
-
+    fun bindWallet() {
         findViewById<android.widget.ImageButton>(R.id.wallet_back_button).setOnClickListener {
-            showDashboard()
+            goBack()
         }
 
         val toggle = findViewById<MaterialButtonToggleGroup>(R.id.wallet_mode_toggle)
@@ -1137,12 +1093,9 @@ class MainActivity : AppCompatActivity() {
 
     // ---------------- Settings screen ----------------
 
-    private fun showSettings() {
-        currentScreen = SCREEN_SETTINGS
-        setContentView(R.layout.settings)
-
+    fun bindSettings() {
         findViewById<android.widget.ImageButton>(R.id.settings_back_button).setOnClickListener {
-            showDashboard()
+            goBack()
         }
 
         val email = SupabaseClient.client.auth.currentUserOrNull()?.email.orEmpty()
@@ -1334,12 +1287,6 @@ class MainActivity : AppCompatActivity() {
             message,
             android.widget.Toast.LENGTH_SHORT
         ).show()
-    }
-
-    private fun showLogin() {
-        currentScreen = SCREEN_LOGIN
-        setContentView(R.layout.activity_main)
-        setupLoginScreen()
     }
 
 }

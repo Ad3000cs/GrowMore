@@ -66,6 +66,7 @@ dependencies {
     implementation(libs.androidx.appcompat)
     implementation(libs.androidx.constraintlayout)
     implementation(libs.androidx.core.ktx)
+    implementation(libs.androidx.navigation.fragment.ktx)
     implementation(libs.material)
     implementation(platform(libs.supabase.bom))
     implementation(libs.supabase.auth)
