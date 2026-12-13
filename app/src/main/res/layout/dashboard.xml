@@ -196,12 +196,14 @@
                     android:layout_gravity="center_horizontal"
                     android:layout_marginTop="20dp" />
 
-                <LinearLayout
-                    android:id="@+id/top_stocks_container"
+                <!-- Only a few rows, so the page scrolls as a whole rather than the list. -->
+                <androidx.recyclerview.widget.RecyclerView
+                    android:id="@+id/top_stocks_list"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="12dp"
-                    android:orientation="vertical" />
+                    android:nestedScrollingEnabled="false"
+                    app:layoutManager="androidx.recyclerview.widget.LinearLayoutManager" />
 
                 <TextView
                     android:id="@+id/market_error"

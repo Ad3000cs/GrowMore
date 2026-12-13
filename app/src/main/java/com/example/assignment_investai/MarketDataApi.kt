@@ -89,17 +89,20 @@ object MarketDataApi {
         }
     }
 
-    // Latest price for each symbol. Stops at the first failure, because a rate limit
-    // would fail the rest too; symbols without a price are simply missing.
-    suspend fun livePrices(symbols: List<String>): Map<String, Double> = withContext(Dispatchers.IO) {
-        val prices = mutableMapOf<String, Double>()
+    // Latest quote for each symbol. Stops at the first failure, because a rate limit
+    // would fail the rest too; symbols without a quote are simply missing.
+    suspend fun liveQuotes(symbols: List<String>): List<StockQuote> = withContext(Dispatchers.IO) {
+        val quotes = mutableListOf<StockQuote>()
         for (symbol in symbols) {
             try {
-                prices[symbol] = quote(symbol, symbol).price
+                quotes += quote(symbol, symbol)
             } catch (exception: Exception) {
                 break
             }
         }
-        prices
+        quotes
     }
+
+    suspend fun livePrices(symbols: List<String>): Map<String, Double> =
+        liveQuotes(symbols).associate { it.symbol to it.price }
 }

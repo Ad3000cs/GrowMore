@@ -20,3 +20,19 @@ fun buildPositions(holdings: List<Holding>, prices: Map<String, Double>): List<P
     holdings.groupBy { it.stockSymbol }.toSortedMap().map { (symbol, lots) ->
         Position(symbol, lots.first().stockName, lots.sortedBy { it.purchaseDate }, prices[symbol])
     }
+
+// What the holdings are worth now, and how much that moved today.
+data class ValueToday(val value: Double, val change: Double)
+
+// Null if any held stock has no quote, because a partial total would mislead.
+fun valueToday(holdings: List<Holding>, quotes: Map<String, StockQuote>): ValueToday? {
+    var value = 0.0
+    var change = 0.0
+    for (holding in holdings) {
+        val quote = quotes[holding.stockSymbol] ?: return null
+        val previousPrice = quote.price / (1 + quote.changePercent / 100)
+        value += holding.quantity * quote.price
+        change += holding.quantity * (quote.price - previousPrice)
+    }
+    return ValueToday(value, change)
+}

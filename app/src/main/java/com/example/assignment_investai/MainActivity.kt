@@ -3,7 +3,6 @@ package com.example.assignment_investai
 import android.os.Bundle
 import com.example.assignment_investai.AppPreferences.balance
 import com.example.assignment_investai.AppPreferences.money
-import com.example.assignment_investai.AppPreferences.signedBalance
 import com.example.assignment_investai.AppPreferences.usd
 import android.view.View
 import android.widget.TextView
@@ -21,20 +20,10 @@ import com.google.android.material.textfield.TextInputLayout
 import io.github.jan.supabase.auth.auth
 import io.github.jan.supabase.auth.providers.builtin.Email
 import kotlinx.coroutines.launch
-import android.graphics.Color
-import android.net.Uri
 import android.view.LayoutInflater
 import android.widget.LinearLayout
-import androidx.core.view.GravityCompat
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.Job
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
-import org.json.JSONObject
-import java.net.HttpURLConnection
-import java.net.URL
-import java.util.Locale
 import android.widget.ArrayAdapter
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.android.material.materialswitch.MaterialSwitch
@@ -179,165 +168,6 @@ class MainActivity : AppCompatActivity() {
             )
         }
     }
-
-    fun bindDashboard() {
-        val drawer = findViewById<androidx.drawerlayout.widget.DrawerLayout>(
-            R.id.dashboard_drawer
-        )
-        findViewById<android.widget.ImageButton>(R.id.menu_button).setOnClickListener {
-            drawer.openDrawer(GravityCompat.START)
-        }
-
-        findViewById<com.google.android.material.navigation.NavigationView>(
-            R.id.navigation_view
-        ).setNavigationItemSelectedListener { item ->
-            // Close instantly, before any screen change. NavigationView takes over system Back
-            // while the drawer is open and only releases it once the drawer reports closed.
-            drawer.closeDrawer(GravityCompat.START, false)
-
-            when (item.itemId) {
-                R.id.menu_invest -> navigate(R.id.action_dashboard_to_invest)
-                R.id.menu_portfolio -> navigate(R.id.action_dashboard_to_portfolio)
-                R.id.menu_add_money -> navigate(R.id.action_dashboard_to_wallet)
-                R.id.menu_settings -> navigate(R.id.action_dashboard_to_settings)
-                R.id.menu_ask_ai -> showMessage("Ask AI selected")
-
-                R.id.menu_logout -> {
-                    lifecycleScope.launch {
-                        SupabaseClient.client.auth.signOut()
-                        openLogin()
-                    }
-                }
-            }
-            true
-        }
-
-        findViewById<android.widget.TextView>(
-            R.id.dashboard_user_email
-        ).text = SupabaseClient.client.auth.currentUserOrNull()?.email
-            ?: "Your investment overview"
-
-        loadDashboardData()
-    }
-
-    private var dashboardJob: Job? = null
-
-    fun cancelDashboardLoading() {
-        dashboardJob?.cancel()
-    }
-
-    private fun loadDashboardData(){
-        val loading = findViewById<android.widget.ProgressBar>(R.id.stocks_loading)
-        val errorView = findViewById<android.widget.TextView>(R.id.market_error)
-
-        loading.visibility = android.view.View.VISIBLE
-        errorView.visibility = android.view.View.GONE
-
-        dashboardJob = lifecycleScope.launch {
-            AppPreferences.ensureLoaded()
-            AppPreferences.settings?.displayName?.takeIf { it.isNotBlank() }?.let {
-                findViewById<TextView>(R.id.dashboard_user_email).text = it
-            }
-
-            // Step 1: wallet and holdings come from Supabase, so show them
-            // even when the market data API is unavailable.
-            var holdingRows: List<Holding> = emptyList()
-            try {
-                val walletBalance = PortfolioRepository.getWalletBalance()
-                holdingRows = PortfolioRepository.getHoldings()
-
-                findViewById<android.widget.TextView>(R.id.wallet_balance).text = balance(walletBalance)
-                findViewById<android.widget.TextView>(R.id.available_cash).text = balance(walletBalance)
-            } catch (exception: CancellationException) {
-                throw exception
-            } catch (exception: Exception) {
-                errorView.text = exception.message ?: "Could not load your wallet."
-                errorView.visibility = android.view.View.VISIBLE
-            }
-
-            val holdings: Map<String, Double> = holdingRows
-                .groupBy { it.stockSymbol }
-                .mapValues { (_, rows) -> rows.sumOf { it.quantity } }
-
-            // Step 2: live prices from Twelve Data.
-            try {
-                val quotes = withContext(Dispatchers.IO){
-                    val results = mutableListOf<StockQuote>()
-                    results += MarketDataApi.quote("AAPL", "Apple Inc.")
-                    results += MarketDataApi.quote("MSFT", "Microsoft Inc.")
-                    results += MarketDataApi.quote("NVDA", "NVIDIA")
-                    results += MarketDataApi.quote("AMZN", "Amazon")
-                    results
-                }
-                displayQuotas(quotes)
-
-                val portfolioValue = quotes.sumOf {
-                    (holdings[it.symbol] ?: 0.0) * it.price
-                }
-
-                val dayGainLoss = quotes.sumOf {
-                    val quantity = holdings[it.symbol] ?: 0.0
-                    val previousPrice = it.price / (1 + it.changePercent / 100)
-                    quantity * (it.price - previousPrice)
-                }
-
-                findViewById<android.widget.TextView>(R.id.portfolio_value).text = balance(portfolioValue)
-                findViewById<android.widget.TextView>(R.id.day_gain_loss).text = "Today: ${signedBalance(dayGainLoss)}"
-
-            } catch (exception: CancellationException) {
-                throw exception
-            } catch (exception: Exception) {
-                // Fall back to what the user paid, since live prices are unavailable.
-                val costBasis = holdingRows.sumOf { it.quantity * it.purchasePrice }
-                findViewById<android.widget.TextView>(R.id.portfolio_value).text = balance(costBasis)
-                findViewById<android.widget.TextView>(R.id.day_gain_loss).text = "Live prices unavailable"
-
-                // Don't show the raw API message; it can contain the API key.
-                errorView.text = "Live market prices are unavailable right now (the daily API limit may " +
-                    "have been reached). Your portfolio is shown at purchase cost."
-                errorView.visibility = android.view.View.VISIBLE
-            } finally {
-                loading.visibility = android.view.View.GONE
-            }
-        }
-    }
-
-    private fun displayQuotas(quotes: List<StockQuote>) {
-        val container = findViewById<LinearLayout>(
-            R.id.top_stocks_container
-        )
-
-        container.removeAllViews()
-
-        quotes.forEach { quote ->
-            val row = LayoutInflater.from(this).inflate(R.layout.item_stock, container, false)
-
-            row.findViewById<android.widget.TextView>(R.id.stock_symbol).text = quote.symbol
-            row.findViewById<android.widget.TextView>(R.id.stock_name).text = quote.name
-            row.findViewById<android.widget.TextView>(R.id.stock_price).text = money(quote.price)
-
-            val changeView = row.findViewById<android.widget.TextView>(R.id.stock_change)
-
-            changeView.text = String.format(
-                Locale.US,
-                "%+.2f%%",
-                quote.changePercent
-            )
-
-            changeView.setTextColor(
-                if (quote.changePercent >= 0) {
-                    Color.rgb(8, 115, 92)
-                } else {
-                    Color.rgb(190, 55, 55)
-                }
-            )
-
-            container.addView(row)
-
-        }
-    }
-
-
 
     // ---------------- Invest screen ----------------
 

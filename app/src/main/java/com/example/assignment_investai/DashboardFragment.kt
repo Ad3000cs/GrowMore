@@ -2,15 +2,96 @@ package com.example.assignment_investai
 
 import android.os.Bundle
 import android.view.View
+import android.widget.ImageButton
+import android.widget.TextView
+import android.widget.Toast
 import androidx.activity.OnBackPressedCallback
 import androidx.activity.addCallback
 import androidx.core.view.GravityCompat
+import androidx.core.view.isVisible
 import androidx.drawerlayout.widget.DrawerLayout
+import androidx.fragment.app.viewModels
+import androidx.navigation.fragment.findNavController
+import androidx.recyclerview.widget.RecyclerView
+import com.google.android.material.navigation.NavigationView
 
 class DashboardFragment : ScreenFragment(R.layout.dashboard) {
+    private val viewModel: DashboardViewModel by viewModels()
     private var closeDrawerOnBack: OnBackPressedCallback? = null
 
-    override fun bind(host: MainActivity) = host.bindDashboard()
+    override fun bind(host: MainActivity) {
+        val view = requireView()
+        setUpMenu(view)
+
+        val stocks = StockAdapter()
+        view.findViewById<RecyclerView>(R.id.top_stocks_list).adapter = stocks
+
+        viewModel.state.observe(viewLifecycleOwner) { state -> render(view, state, stocks) }
+        viewModel.loggedOut.observe(viewLifecycleOwner) { loggedOut ->
+            if (loggedOut) host.openLogin()
+        }
+        viewModel.refreshIfStale()
+    }
+
+    private fun render(view: View, state: DashboardState, stocks: StockAdapter) {
+        fun text(id: Int, value: String) {
+            view.findViewById<TextView>(id).text = value
+        }
+
+        val wallet = state.walletBalance?.let { AppPreferences.balance(it) } ?: "--"
+        text(R.id.dashboard_user_email, state.name ?: "Your investment overview")
+        text(R.id.wallet_balance, wallet)
+        text(R.id.available_cash, wallet)
+        text(R.id.portfolio_value, state.portfolioValue?.let { AppPreferences.balance(it) } ?: "--")
+        text(
+            R.id.day_gain_loss,
+            when {
+                state.dayChange != null -> "Today: ${AppPreferences.signedBalance(state.dayChange)}"
+                state.loading || state.portfolioValue == null -> "Today: --"
+                else -> "Live prices unavailable"
+            }
+        )
+
+        view.findViewById<View>(R.id.stocks_loading).isVisible = state.loading
+        view.findViewById<TextView>(R.id.market_error).apply {
+            text = state.message
+            isVisible = state.message != null
+        }
+        stocks.submitList(state.stocks)
+    }
+
+    private fun setUpMenu(view: View) {
+        val drawer = view.findViewById<DrawerLayout>(R.id.dashboard_drawer)
+        view.findViewById<ImageButton>(R.id.menu_button).setOnClickListener {
+            drawer.openDrawer(GravityCompat.START)
+        }
+
+        view.findViewById<NavigationView>(R.id.navigation_view).setNavigationItemSelectedListener { item ->
+            // Close instantly, before any screen change. NavigationView takes over system Back
+            // while the drawer is open and only releases it once the drawer reports closed.
+            drawer.closeDrawer(GravityCompat.START, false)
+
+            when (item.itemId) {
+                R.id.menu_invest -> open(R.id.action_dashboard_to_invest)
+                R.id.menu_portfolio -> open(R.id.action_dashboard_to_portfolio)
+                R.id.menu_add_money -> open(R.id.action_dashboard_to_wallet)
+                R.id.menu_settings -> open(R.id.action_dashboard_to_settings)
+                R.id.menu_ask_ai ->
+                    Toast.makeText(requireContext(), "Ask AI selected", Toast.LENGTH_SHORT).show()
+                R.id.menu_logout -> viewModel.logout()
+            }
+            true
+        }
+    }
+
+    private fun open(actionId: Int) {
+        val navController = findNavController()
+        // Ignores a second tap that arrives after the screen has already changed.
+        if (navController.currentDestination?.getAction(actionId) != null) {
+            viewModel.markStale()
+            navController.navigate(actionId)
+        }
+    }
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
@@ -38,7 +119,6 @@ class DashboardFragment : ScreenFragment(R.layout.dashboard) {
     }
 
     override fun onDestroyView() {
-        (activity as? MainActivity)?.cancelDashboardLoading()
         closeDrawerOnBack = null
         super.onDestroyView()
     }
