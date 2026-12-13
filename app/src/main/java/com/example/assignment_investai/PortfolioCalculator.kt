@@ -1,6 +1,7 @@
 package com.example.assignment_investai
 
 import kotlin.math.pow
+import kotlin.math.round
 
 // Plain Kotlin with no Android code, so these calculations can be unit tested.
 
@@ -11,7 +12,7 @@ data class Position(
     val lots: List<Holding>,
     val price: Double? // null when no live price is available
 ) {
-    val quantity: Double get() = lots.sumOf { it.quantity }
+    val quantity: Double get() = totalShares(lots)
     val invested: Double get() = lots.sumOf { it.quantity * it.purchasePrice }
     val averagePrice: Double get() = invested / quantity
     val value: Double? get() = price?.let { it * quantity }
@@ -41,4 +42,11 @@ fun valueToday(holdings: List<Holding>, quotes: Map<String, StockQuote>): ValueT
 
 // Total paid over a SIP's term. A step-up raises the monthly amount once every 12 installments.
 fun sipTotal(monthlyAmount: Double, stepUpPercent: Double, months: Int): Double =
-    (0 until months).sumOf { monthlyAmount * (1 + stepUpPercent / 100).pow(it / 12) }
+    (0 until months).sumOf { sipAmount(monthlyAmount, stepUpPercent, it) }
+
+// The amount of the next installment, after `done` have been bought.
+fun sipAmount(monthlyAmount: Double, stepUpPercent: Double, done: Int): Double =
+    monthlyAmount * (1 + stepUpPercent / 100).pow(done / 12)
+
+// Shares held across purchases, rounded so fractions don't add up to 0.7999999999.
+fun totalShares(lots: List<Holding>): Double = round(lots.sumOf { it.quantity } * 10_000) / 10_000

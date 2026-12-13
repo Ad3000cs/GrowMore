@@ -26,6 +26,11 @@ class DashboardFragment : ScreenFragment(R.layout.dashboard) {
         view.findViewById<RecyclerView>(R.id.top_stocks_list).adapter = stocks
 
         viewModel.state.observe(viewLifecycleOwner) { state -> render(view, state, stocks) }
+        viewModel.notice.observe(viewLifecycleOwner) { notice ->
+            if (notice == null) return@observe
+            Toast.makeText(requireContext(), notice, Toast.LENGTH_LONG).show()
+            viewModel.noticeShown()
+        }
         viewModel.loggedOut.observe(viewLifecycleOwner) { loggedOut ->
             if (loggedOut) host.openLogin()
         }

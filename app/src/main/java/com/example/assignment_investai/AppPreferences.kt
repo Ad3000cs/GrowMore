@@ -1,6 +1,7 @@
 package com.example.assignment_investai
 
 import android.util.Log
+import io.github.jan.supabase.auth.auth
 import io.github.jan.supabase.auth.exception.AuthRestException
 import io.github.jan.supabase.exceptions.RestException
 import kotlinx.coroutines.CancellationException
@@ -50,6 +51,12 @@ object AppPreferences {
             false
         }
     }
+
+    // The name stored with each purchase.
+    fun buyerName(): String =
+        settings?.displayName?.takeIf { it.isNotBlank() }
+            ?: SupabaseClient.client.auth.currentUserOrNull()?.email
+            ?: "User"
 
     // Forgets the previous user's preferences.
     fun reset() {

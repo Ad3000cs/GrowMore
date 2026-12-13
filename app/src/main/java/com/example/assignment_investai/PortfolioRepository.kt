@@ -51,7 +51,8 @@ data class Sip(
     @SerialName("next_run_date") val nextRunDate: String,
     val status: String,
     @SerialName("start_date") val startDate: String,
-    @SerialName("duration_months") val durationMonths: Int? = null
+    @SerialName("duration_months") val durationMonths: Int? = null,
+    @SerialName("installments_done") val installmentsDone: Int = 0
 )
 
 @Serializable
@@ -76,6 +77,13 @@ data class UserSettings(
     @SerialName("display_name") val displayName: String,
     val currency: String,
     @SerialName("hide_balances") val hideBalances: Boolean
+)
+
+@Serializable
+data class SipRunParams(
+    @SerialName("p_sip_id") val sipId: String,
+    @SerialName("p_price") val price: Double,
+    @SerialName("p_user_name") val userName: String
 )
 
 object PortfolioRepository {
@@ -124,6 +132,11 @@ object PortfolioRepository {
     suspend fun createSip(symbol: String, name: String, amount: Double, stepUpPercent: Double, durationMonths: Int){
         client.from("sips").insert(NewSip(userId, symbol, name, amount, stepUpPercent, durationMonths))
     }
+
+    // Returns "bought", "not_due", "insufficient" or "too_small".
+    suspend fun runSipInstallment(sipId: String, price: Double, userName: String): String =
+        client.postgrest.rpc("run_sip_installment", SipRunParams(sipId, price, userName))
+            .decodeAs<String>()
 
     suspend fun cancelSip(id: String) {
         client.from("sips").update({ set("status", "cancelled") }) {

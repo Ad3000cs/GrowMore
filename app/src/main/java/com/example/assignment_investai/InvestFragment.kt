@@ -159,6 +159,7 @@ class InvestFragment : ScreenFragment(R.layout.invest) {
         view.findViewById<TextView>(R.id.invest_wallet).text = "Wallet balance: $balance"
         view.findViewById<View>(R.id.buy_button).isEnabled = !state.busy
         view.findViewById<View>(R.id.sell_button).isEnabled = !state.busy
+        view.findViewById<View>(R.id.sip_button).isEnabled = !state.busy
         view.findViewById<View>(R.id.sip_empty).isVisible = state.loaded && state.sips.isEmpty()
 
         // Before loading, "nothing owned" isn't known yet, so leave the sell form alone.

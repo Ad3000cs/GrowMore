@@ -29,6 +29,10 @@ class DashboardViewModel : ViewModel() {
     private val _loggedOut = MutableLiveData(false)
     val loggedOut: LiveData<Boolean> get() = _loggedOut
 
+    // A one-off message about SIPs bought, or waiting for money.
+    private val _notice = MutableLiveData<String?>()
+    val notice: LiveData<String?> get() = _notice
+
     // This ViewModel outlives a visit to another screen, so it has to know when to reload.
     private var stale = true
     private var loadJob: Job? = null
@@ -43,6 +47,10 @@ class DashboardViewModel : ViewModel() {
 
     fun markStale() {
         stale = true
+    }
+
+    fun noticeShown() {
+        _notice.value = null
     }
 
     fun logout() {
@@ -62,6 +70,8 @@ class DashboardViewModel : ViewModel() {
         val name = AppPreferences.settings?.displayName?.takeIf { it.isNotBlank() }
             ?: SupabaseClient.client.auth.currentUserOrNull()?.email
         update { copy(name = name) }
+        // Before reading the wallet and holdings, so they include anything bought now.
+        runDueSips()
 
         // Wallet and holdings come from Supabase, so they show even if prices fail.
         var holdings: List<Holding>? = null
@@ -98,6 +108,21 @@ class DashboardViewModel : ViewModel() {
                     else -> null
                 }
             )
+        }
+    }
+
+    private suspend fun runDueSips() {
+        try {
+            val result = SipRunner.runDue()
+            if (result.bought.isNotEmpty()) {
+                _notice.value = "SIP bought: ${result.bought.joinToString()}"
+            } else if (result.shortOfFunds) {
+                _notice.value = "A SIP is due, but your wallet balance is too low."
+            }
+        } catch (exception: CancellationException) {
+            throw exception
+        } catch (exception: Exception) {
+            _notice.value = exception.userMessage("Could not run your SIPs.")
         }
     }
 

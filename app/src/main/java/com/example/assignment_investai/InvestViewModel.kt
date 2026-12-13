@@ -4,7 +4,6 @@ import androidx.lifecycle.LiveData
 import androidx.lifecycle.MutableLiveData
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import io.github.jan.supabase.auth.auth
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -92,7 +91,7 @@ class InvestViewModel : ViewModel() {
                 val shares = "${formatQuantity(trade.quantity)} x ${trade.symbol}"
                 if (trade.isBuy) {
                     PortfolioRepository.buyStock(
-                        trade.symbol, trade.name, trade.quantity, trade.price, buyerName()
+                        trade.symbol, trade.name, trade.quantity, trade.price, AppPreferences.buyerName()
                     )
                     send("Bought $shares", InvestForm.BUY)
                 } else {
@@ -108,16 +107,32 @@ class InvestViewModel : ViewModel() {
         }
     }
 
+    // The price lookup also checks the symbol exists; the first installment is bought at once.
     fun createSip(symbol: String, amount: Double, stepUpPercent: Double, months: Int) {
+        update { copy(busy = true) }
         viewModelScope.launch {
             try {
-                PortfolioRepository.createSip(
-                    symbol, KNOWN_NAMES[symbol] ?: symbol, amount, stepUpPercent, months
-                )
-                send("SIP started for $symbol", InvestForm.SIP)
-                reloadSips()
+                val quote = withContext(Dispatchers.IO) {
+                    MarketDataApi.quote(symbol, KNOWN_NAMES[symbol] ?: symbol)
+                }
+                PortfolioRepository.createSip(symbol, quote.name, amount, stepUpPercent, months)
+
+                val result = SipRunner.runDue(mapOf(symbol to quote.price))
+                val message = when {
+                    symbol in result.bought -> "SIP started and first $symbol installment bought"
+                    result.shortOfFunds ->
+                        "SIP started. Add money to your wallet for the first installment."
+                    else -> "SIP started for $symbol"
+                }
+                send(message, InvestForm.SIP)
+                reload()
+            } catch (exception: UnknownSymbolException) {
+                send("Couldn't find a price for $symbol. Check the symbol.")
             } catch (exception: Exception) {
-                send(exception.userMessage("Could not start the SIP."))
+                // Price errors are already readable; database errors need the server's text.
+                send(exception.userMessage(exception.message ?: "Could not start the SIP."))
+            } finally {
+                update { copy(busy = false) }
             }
         }
     }
@@ -144,7 +159,7 @@ class InvestViewModel : ViewModel() {
             val wallet = PortfolioRepository.getWalletBalance()
             val owned = PortfolioRepository.getHoldings()
                 .groupBy { it.stockSymbol }
-                .mapValues { (_, rows) -> rows.sumOf { it.quantity } }
+                .mapValues { (_, rows) -> totalShares(rows) }
             update { copy(walletBalance = wallet, owned = owned, loaded = true) }
             reloadSips()
         } catch (exception: Exception) {
@@ -156,11 +171,6 @@ class InvestViewModel : ViewModel() {
         val sips = PortfolioRepository.getActiveSips()
         update { copy(sips = sips) }
     }
-
-    private fun buyerName(): String =
-        AppPreferences.settings?.displayName?.takeIf { it.isNotBlank() }
-            ?: SupabaseClient.client.auth.currentUserOrNull()?.email
-            ?: "User"
 
     private fun send(message: String, clear: InvestForm? = null) {
         _event.value = InvestEvent(message, clear)
