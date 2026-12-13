@@ -10,6 +10,7 @@ activityKtx = "1.13.0"
 constraintlayout = "2.1.4"
 supabase = "3.4.1"
 ktor = "3.4.0"
+recyclerview = "1.4.0"
 navigation = "2.10.2"
 
 [libraries]
@@ -26,6 +27,7 @@ supabase-auth = { group = "io.github.jan-tennert.supabase", name = "auth-kt" }
 supabase-postgrest = { group = "io.github.jan-tennert.supabase", name = "postgrest-kt" }
 ktor-android = { group = "io.ktor", name = "ktor-client-android", version.ref = "ktor" }
 androidx-navigation-fragment-ktx = { group = "androidx.navigation", name = "navigation-fragment-ktx", version.ref = "navigation" }
+androidx-recyclerview = { group = "androidx.recyclerview", name = "recyclerview", version.ref = "recyclerview" }
 
 [plugins]
 android-application = { id = "com.android.application", version.ref = "agp" }

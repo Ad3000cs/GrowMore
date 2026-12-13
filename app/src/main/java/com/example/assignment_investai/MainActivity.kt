@@ -40,8 +40,6 @@ import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.android.material.materialswitch.MaterialSwitch
 import com.google.android.material.textfield.MaterialAutoCompleteTextView
 
-class UnknownSymbolException(symbol: String) : Exception("No market data found for $symbol")
-
 class MainActivity : AppCompatActivity() {
     private val navController: NavController
         get() = (supportFragmentManager.findFragmentById(R.id.nav_host) as NavHostFragment).navController
@@ -182,13 +180,6 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    private data class StockQuote(
-        val symbol: String,
-        val name: String,
-        val price: Double,
-        val changePercent: Double
-    )
-
     fun bindDashboard() {
         val drawer = findViewById<androidx.drawerlayout.widget.DrawerLayout>(
             R.id.dashboard_drawer
@@ -272,10 +263,10 @@ class MainActivity : AppCompatActivity() {
             try {
                 val quotes = withContext(Dispatchers.IO){
                     val results = mutableListOf<StockQuote>()
-                    results += fetchQuote("AAPL", "Apple Inc.")
-                    results += fetchQuote("MSFT", "Microsoft Inc.")
-                    results += fetchQuote("NVDA", "NVIDIA")
-                    results += fetchQuote("AMZN", "Amazon")
+                    results += MarketDataApi.quote("AAPL", "Apple Inc.")
+                    results += MarketDataApi.quote("MSFT", "Microsoft Inc.")
+                    results += MarketDataApi.quote("NVDA", "NVIDIA")
+                    results += MarketDataApi.quote("AMZN", "Amazon")
                     results
                 }
                 displayQuotas(quotes)
@@ -308,56 +299,6 @@ class MainActivity : AppCompatActivity() {
             } finally {
                 loading.visibility = android.view.View.GONE
             }
-        }
-    }
-
-    // Live quote from Twelve Data (https://twelvedata.com/docs/market-data/quote).
-    // Costs 1 API credit per call.
-    private fun fetchQuote(symbol: String, name: String): StockQuote {
-        val url = URL(
-            Uri.parse("https://api.twelvedata.com/quote")
-                .buildUpon()
-                .appendQueryParameter("symbol", symbol)
-                .appendQueryParameter("apikey", BuildConfig.TWELVE_DATA_API_KEY)
-                .build()
-                .toString()
-        )
-
-        val connection = url.openConnection() as HttpURLConnection
-        connection.requestMethod = "GET"
-        connection.connectTimeout = 10_000
-        connection.readTimeout = 10_000
-
-        try {
-            // Twelve Data reports most errors as JSON, sometimes with a non-2xx status.
-            val stream = if (connection.responseCode in 200..299) {
-                connection.inputStream
-            } else {
-                connection.errorStream
-            }
-            val response = stream?.bufferedReader()?.use { it.readText() }
-                ?: throw Exception("Market data request failed (HTTP ${connection.responseCode}).")
-
-            val root = JSONObject(response)
-
-            if (root.optString("status") == "error") {
-                // Never surface the raw API message to the user.
-                when (root.optInt("code")) {
-                    400, 404 -> throw UnknownSymbolException(symbol)
-                    401 -> throw Exception("The market data API key is missing or invalid.")
-                    429 -> throw Exception("Market data rate limit reached. Try again shortly.")
-                    else -> throw Exception("Market data is unavailable right now.")
-                }
-            }
-
-            return StockQuote(
-                symbol = symbol,
-                name = root.optString("name").ifBlank { name },
-                price = root.getString("close").toDouble(),
-                changePercent = root.optString("percent_change").toDoubleOrNull() ?: 0.0
-            )
-        } finally {
-            connection.disconnect()
         }
     }
 
@@ -409,10 +350,6 @@ class MainActivity : AppCompatActivity() {
         "NVDA" to "NVIDIA",
         "AMZN" to "Amazon"
     )
-
-    private fun formatQuantity(value: Double): String =
-        if (value % 1.0 == 0.0) value.toLong().toString()
-        else String.format(Locale.US, "%.4f", value).trimEnd('0').trimEnd('.')
 
     fun bindInvest() {
         findViewById<android.widget.ImageButton>(R.id.invest_back_button).setOnClickListener {
@@ -546,7 +483,7 @@ class MainActivity : AppCompatActivity() {
         lifecycleScope.launch {
             try {
                 val name = knownStockNames[symbol] ?: symbol
-                val quote = withContext(Dispatchers.IO) { fetchQuote(symbol, name) }
+                val quote = withContext(Dispatchers.IO) { MarketDataApi.quote(symbol, name) }
                 val total = quantity * quote.price
 
                 if (isBuy && total > investWallet) {
@@ -753,179 +690,6 @@ class MainActivity : AppCompatActivity() {
                 }
             }
             .show()
-    }
-
-    // ---------------- Portfolio screen ----------------
-
-    fun bindPortfolio() {
-        findViewById<android.widget.ImageButton>(R.id.portfolio_back_button).setOnClickListener {
-            goBack()
-        }
-
-        loadPortfolio()
-    }
-
-    private fun loadPortfolio() {
-        val loading = findViewById<android.widget.ProgressBar>(R.id.portfolio_loading)
-        val message = findViewById<TextView>(R.id.portfolio_message)
-        val container = findViewById<LinearLayout>(R.id.portfolio_container)
-
-        loading.visibility = View.VISIBLE
-        message.visibility = View.GONE
-        container.removeAllViews()
-
-        lifecycleScope.launch {
-            try {
-                AppPreferences.ensureLoaded()
-                val holdings = PortfolioRepository.getHoldings()
-                    .sortedByDescending { it.purchaseDate }
-
-                val totalInvested = holdings.sumOf { it.quantity * it.purchasePrice }
-                findViewById<TextView>(R.id.portfolio_total_invested).text = balance(totalInvested)
-
-                if (holdings.isEmpty()) {
-                    findViewById<TextView>(R.id.portfolio_total_value).text = balance(0.0)
-                    findViewById<TextView>(R.id.portfolio_total_pl).text = balance(0.0)
-                    message.text = "You don't own any stocks yet. Use Invest to buy your first one."
-                    message.visibility = View.VISIBLE
-                    return@launch
-                }
-
-                // One price lookup per distinct symbol (not per purchase), to save API calls.
-                // Stops at the first failure, since a rate limit would fail the rest too.
-                val prices = mutableMapOf<String, Double>()
-                var pricesFailed = false
-                withContext(Dispatchers.IO) {
-                    holdings.map { it.stockSymbol }.distinct().forEach { symbol ->
-                        if (pricesFailed) return@forEach
-                        try {
-                            prices[symbol] = fetchQuote(symbol, knownStockNames[symbol] ?: symbol).price
-                        } catch (exception: Exception) {
-                            pricesFailed = true
-                        }
-                    }
-                }
-
-                // One card per stock; its individual purchases expand underneath.
-                holdings.groupBy { it.stockSymbol }.toSortedMap().forEach { (symbol, lots) ->
-                    val row = LayoutInflater.from(this@MainActivity)
-                        .inflate(R.layout.item_holding, container, false)
-
-                    val totalQuantity = lots.sumOf { it.quantity }
-                    val invested = lots.sumOf { it.quantity * it.purchasePrice }
-                    val averagePrice = invested / totalQuantity
-                    val price = prices[symbol]
-                    val currentValue = price?.let { it * totalQuantity }
-                    val profit = currentValue?.minus(invested)
-                    val profitPercent = if (profit != null && invested > 0) profit / invested * 100 else null
-
-                    row.findViewById<TextView>(R.id.holding_symbol).text = symbol
-                    row.findViewById<TextView>(R.id.holding_name).text = lots.first().stockName
-                    row.findViewById<TextView>(R.id.holding_summary).text =
-                        "${formatQuantity(totalQuantity)} shares · avg ${balance(averagePrice)}"
-                    row.findViewById<TextView>(R.id.holding_invested).text =
-                        "Purchase total ${balance(invested)}"
-                    row.findViewById<TextView>(R.id.holding_current_value).text =
-                        currentValue?.let { balance(it) } ?: "--"
-                    bindProfitLoss(
-                        row.findViewById(R.id.holding_pl),
-                        row.findViewById(R.id.holding_pl_percent),
-                        profit,
-                        profitPercent
-                    )
-
-                    val lotsContainer = row.findViewById<LinearLayout>(R.id.holding_lots)
-                    lots.sortedBy { it.purchaseDate }.forEach { lot ->
-                        val lotRow = LayoutInflater.from(this@MainActivity)
-                            .inflate(R.layout.item_lot, lotsContainer, false)
-
-                        val lotInvested = lot.quantity * lot.purchasePrice
-                        val lotValue = price?.let { it * lot.quantity }
-                        val lotProfit = lotValue?.minus(lotInvested)
-                        val lotPercent =
-                            if (lotProfit != null && lotInvested > 0) lotProfit / lotInvested * 100 else null
-
-                        lotRow.findViewById<TextView>(R.id.lot_date).text =
-                            formatPurchaseDate(lot.purchaseDate)
-                        lotRow.findViewById<TextView>(R.id.lot_detail).text =
-                            "${formatQuantity(lot.quantity)} shares × ${balance(lot.purchasePrice)} = ${balance(lotInvested)}"
-                        lotRow.findViewById<TextView>(R.id.lot_value).text =
-                            lotValue?.let { balance(it) } ?: "--"
-                        bindProfitLoss(lotRow.findViewById(R.id.lot_pl), null, lotProfit, lotPercent)
-
-                        lotsContainer.addView(lotRow)
-                    }
-
-                    val chevron = row.findViewById<android.widget.ImageView>(R.id.holding_chevron)
-                    row.findViewById<View>(R.id.holding_header).setOnClickListener {
-                        val expand = lotsContainer.visibility != View.VISIBLE
-                        lotsContainer.visibility = if (expand) View.VISIBLE else View.GONE
-                        chevron.animate().rotation(if (expand) 180f else 0f).setDuration(150).start()
-                    }
-
-                    container.addView(row)
-                }
-
-                val totalValueView = findViewById<TextView>(R.id.portfolio_total_value)
-                val totalPlView = findViewById<TextView>(R.id.portfolio_total_pl)
-
-                if (holdings.all { it.stockSymbol in prices }) {
-                    val totalValue = holdings.sumOf { it.quantity * prices.getValue(it.stockSymbol) }
-                    val totalProfit = totalValue - totalInvested
-                    totalValueView.text = balance(totalValue)
-                    totalPlView.text = signedBalance(totalProfit)
-                    totalPlView.setTextColor(
-                        if (totalProfit >= 0) Color.rgb(8, 115, 92) else Color.rgb(190, 55, 55)
-                    )
-                } else {
-                    totalValueView.text = "--"
-                    totalPlView.text = "--"
-                    message.text = "Live prices are unavailable right now (the daily API limit may have " +
-                        "been reached), so current value and profit/loss can't be shown."
-                    message.visibility = View.VISIBLE
-                }
-            } catch (exception: Exception) {
-                message.text = exception.message ?: "Could not load your portfolio."
-                message.visibility = View.VISIBLE
-            } finally {
-                loading.visibility = View.GONE
-            }
-        }
-    }
-
-    // Colours and formats a profit/loss figure. With no percentView, the percentage
-    // is appended to the amount text; with no profit it shows "--".
-    private fun bindProfitLoss(
-        amountView: TextView,
-        percentView: TextView?,
-        profit: Double?,
-        percent: Double?
-    ) {
-        if (profit == null || percent == null) {
-            amountView.text = "--"
-            amountView.setTextColor(Color.rgb(104, 119, 115))
-            percentView?.text = ""
-            return
-        }
-
-        val color = if (profit >= 0) Color.rgb(8, 115, 92) else Color.rgb(190, 55, 55)
-        val percentText = String.format(Locale.US, "%+.2f%%", percent)
-        amountView.setTextColor(color)
-        if (percentView != null) {
-            amountView.text = signedBalance(profit)
-            percentView.text = percentText
-            percentView.setTextColor(color)
-        } else {
-            amountView.text = "${signedBalance(profit)} ($percentText)"
-        }
-    }
-
-    // "2021-12-24" -> "Dec 24, 2021"
-    private fun formatPurchaseDate(date: String): String = try {
-        java.time.LocalDate.parse(date)
-            .format(java.time.format.DateTimeFormatter.ofPattern("MMM d, yyyy", Locale.US))
-    } catch (exception: Exception) {
-        date
     }
 
     // ---------------- Settings screen ----------------
