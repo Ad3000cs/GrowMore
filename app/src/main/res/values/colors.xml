@@ -2,11 +2,23 @@
 <resources>
     <color name="black">#FF101A19</color>
     <color name="white">#FFFFFFFF</color>
-    <color name="invest_green">#FF0B8F72</color>
-    <color name="invest_green_dark">#FF08735C</color>
-    <color name="invest_mint">#FFE8F6F1</color>
-    <color name="invest_ink">#FF13201E</color>
-    <color name="invest_muted">#FF687773</color>
-    <color name="invest_surface">#FFF8FAF9</color>
-    <color name="invest_border">#FFD8E2DE</color>
+
+    <!-- Brand: deep emerald on a warm off-white. -->
+    <color name="invest_green">#FF0F5C4A</color>
+    <color name="invest_green_dark">#FF0A4537</color>
+    <color name="invest_mint">#FFE4EEE9</color>
+    <color name="invest_ink">#FF14201D</color>
+    <color name="invest_muted">#FF6E7672</color>
+    <color name="invest_surface">#FFF5F3EE</color>
+    <color name="invest_border">#FFE7E3DA</color>
+
+    <!-- Hero card gradient and the text on it. -->
+    <color name="invest_hero_start">#FF13735C</color>
+    <color name="invest_hero_end">#FF0A3F33</color>
+    <color name="invest_on_hero_muted">#B3FFFFFF</color>
+    <color name="invest_on_hero_pill">#26FFFFFF</color>
+
+    <!-- Gains and losses. The loss red is muted, not alarm red. -->
+    <color name="invest_gain">#FF1A7F55</color>
+    <color name="invest_loss">#FFB8433D</color>
 </resources>

@@ -42,15 +42,16 @@ class DashboardFragment : ScreenFragment(R.layout.dashboard) {
         text(R.id.wallet_balance, wallet)
         text(R.id.total_invested, state.totalInvested?.let { AppPreferences.balance(it) } ?: "--")
         text(R.id.portfolio_value, state.portfolioValue?.let { AppPreferences.balance(it) } ?: "--")
-        text(
-            R.id.day_gain_loss,
-            when {
+        view.findViewById<TextView>(R.id.day_gain_loss).apply {
+            text = when {
                 state.dayChange != null ->
-                    getString(R.string.dashboard_today, AppPreferences.signedBalance(state.dayChange))
+                    getString(R.string.dashboard_today, arrowBalance(state.dayChange))
                 state.loading || state.portfolioValue == null -> getString(R.string.dashboard_today, "--")
                 else -> getString(R.string.dashboard_prices_missing)
             }
-        )
+            // Green for up, red for down, grey when flat or unknown.
+            showAsPill(changeColor(state.dayChange ?: 0.0))
+        }
 
         view.findViewById<View>(R.id.stocks_loading).isVisible = state.loading
         view.findViewById<TextView>(R.id.market_error).apply {

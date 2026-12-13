@@ -19,6 +19,31 @@
         <item name="android:navigationBarColor">@color/invest_surface</item>
         <item name="android:statusBarColor">@color/invest_surface</item>
         <item name="android:windowLightStatusBar">true</item>
+        <item name="android:windowBackground">@color/invest_surface</item>
+        <item name="materialCardViewStyle">@style/Widget.GrowMore.Card</item>
+    </style>
+
+    <!-- Flat white cards with generous corners, no outline. -->
+    <style name="Widget.GrowMore.Card" parent="Widget.Material3.CardView.Outlined">
+        <item name="cardBackgroundColor">@color/white</item>
+        <item name="cardCornerRadius">20dp</item>
+        <item name="strokeWidth">0dp</item>
+        <item name="cardElevation">0dp</item>
+    </style>
+
+    <!-- Large, medium-weight money figures. -->
+    <style name="TextAppearance.GrowMore.HeroValue" parent="">
+        <item name="android:fontFamily">sans-serif-medium</item>
+        <item name="android:textSize">36sp</item>
+        <item name="android:letterSpacing">-0.02</item>
+    </style>
+
+    <!-- Small all-caps labels above figures. -->
+    <style name="TextAppearance.GrowMore.Overline" parent="">
+        <item name="android:fontFamily">sans-serif-medium</item>
+        <item name="android:textSize">11sp</item>
+        <item name="android:letterSpacing">0.12</item>
+        <item name="android:textAllCaps">true</item>
     </style>
 
     <style name="Theme.Assignment_InvestAI" parent="Base.Theme.Assignment_InvestAI" />

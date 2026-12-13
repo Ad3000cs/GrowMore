@@ -189,8 +189,8 @@ Each purchase is stored as its own row, so dates and prices are never lost. Valu
 ## UI and design decisions
 
 - **Layout approach:** XML layouts using `LinearLayout`, scroll views, Material cards and RecyclerView, with a consistent header (menu button and title) across screens.
-- **Colours/typography/style:** Material 3 light theme. Green `#0B8F72` for actions and key cards, mint `#E8F6F1` for selected items, dark ink `#13201E` for text on an off-white `#F8FAF9` background; system sans-serif font.
-- **Accessibility/readability considerations:** text sizes in `sp`; large touch targets (56 dp menu button); content descriptions on icon buttons; gains and losses shown with a `+` or `−` sign as well as colour.
+- **Colours/typography/style:** Material 3 light theme aiming for a calm, premium look. Deep emerald `#0F5C4A` for actions, with an emerald gradient on the main balance cards (portfolio value, wallet); flat white cards with 20 dp corners and no outlines on a warm off-white `#F5F3EE` background; dark ink `#14201D` for text. Gains use green `#1A7F55` and losses a muted red `#B8433D`. Each stock in a list has a small circle with its first letter. Typography uses the system sans-serif font, with large medium-weight figures and small all-caps labels on the balance cards.
+- **Accessibility/readability considerations:** text sizes in `sp`; large touch targets (56 dp menu button); content descriptions on icon buttons; gains and losses never rely on colour alone, since amounts carry a `+` or `−` sign and percentages and today's change carry a ▲ or ▼ arrow.
 - **Usability considerations:** inline error messages, confirmation before money moves, loading indicators, typed input kept on rotation, an option to hide balances, and clear messages when data is unavailable.
 
 ## Testing

@@ -1,6 +1,5 @@
 package com.example.assignment_investai
 
-import android.graphics.Color
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
@@ -13,16 +12,6 @@ import androidx.recyclerview.widget.DiffUtil
 import androidx.recyclerview.widget.ListAdapter
 import androidx.recyclerview.widget.RecyclerView
 import java.util.Locale
-
-private val GAIN_COLOR = Color.rgb(8, 115, 92)
-private val LOSS_COLOR = Color.rgb(190, 55, 55)
-private val MUTED_COLOR = Color.rgb(104, 119, 115)
-
-private fun colorFor(change: Double): Int = when {
-    AppPreferences.isZero(change) -> MUTED_COLOR
-    change > 0 -> GAIN_COLOR
-    else -> LOSS_COLOR
-}
 
 // Two view types: the totals header, and an expandable card for each stock.
 // The layout id doubles as the view type.
@@ -76,7 +65,7 @@ class PortfolioAdapter(
                 }
                 else -> {
                     profit.text = AppPreferences.signedBalance(worth - paid)
-                    profit.setTextColor(colorFor(worth - paid))
+                    profit.setTextColor(profit.changeColor(worth - paid))
                 }
             }
         }
@@ -93,8 +82,10 @@ class PortfolioAdapter(
         private val header: View = view.findViewById(R.id.holding_header)
         private val chevron: ImageView = view.findViewById(R.id.holding_chevron)
         private val lots: LinearLayout = view.findViewById(R.id.holding_lots)
+        private val avatar: TextView = view.findViewById(R.id.holding_avatar)
 
         fun bind(position: Position) {
+            avatar.showAvatar(position.symbol)
             symbol.text = position.symbol
             name.text = position.name
             val resources = itemView.resources
@@ -150,23 +141,25 @@ class PortfolioAdapter(
     private fun bindProfit(amountView: TextView, percentView: TextView?, cost: Double, worth: Double?) {
         if (worth == null || cost <= 0) {
             amountView.text = "--"
-            amountView.setTextColor(MUTED_COLOR)
+            amountView.setTextColor(ContextCompat.getColor(amountView.context, R.color.invest_muted))
             percentView?.text = ""
+            percentView?.hidePill()
             return
         }
 
         val amount = AppPreferences.signedBalance(worth - cost)
-        val percent = if (AppPreferences.isZero(worth - cost)) "0.00%"
-            else String.format(Locale.US, "%+.2f%%", (worth - cost) / cost * 100)
-        val color = colorFor(worth - cost)
+        val color = amountView.changeColor(worth - cost)
         amountView.setTextColor(color)
         if (percentView == null) {
+            val percent = if (AppPreferences.isZero(worth - cost)) "0.00%"
+                else String.format(Locale.US, "%+.2f%%", (worth - cost) / cost * 100)
             amountView.text =
                 amountView.context.getString(R.string.portfolio_profit_percent, amount, percent)
         } else {
             amountView.text = amount
-            percentView.text = percent
-            percentView.setTextColor(color)
+            val percent = if (AppPreferences.isZero(worth - cost)) 0.0 else (worth - cost) / cost * 100
+            percentView.text = arrowPercent(percent)
+            percentView.showAsPill(color)
         }
     }
 }

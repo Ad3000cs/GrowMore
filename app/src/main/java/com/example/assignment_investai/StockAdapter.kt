@@ -1,6 +1,5 @@
 package com.example.assignment_investai
 
-import android.graphics.Color
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
@@ -8,7 +7,6 @@ import android.widget.TextView
 import androidx.recyclerview.widget.DiffUtil
 import androidx.recyclerview.widget.ListAdapter
 import androidx.recyclerview.widget.RecyclerView
-import java.util.Locale
 
 // The "Top stocks" rows on the Dashboard.
 class StockAdapter : ListAdapter<StockQuote, StockAdapter.StockViewHolder>(StockDiff) {
@@ -26,15 +24,15 @@ class StockAdapter : ListAdapter<StockQuote, StockAdapter.StockViewHolder>(Stock
         private val name: TextView = view.findViewById(R.id.stock_name)
         private val price: TextView = view.findViewById(R.id.stock_price)
         private val change: TextView = view.findViewById(R.id.stock_change)
+        private val avatar: TextView = view.findViewById(R.id.stock_avatar)
 
         fun bind(quote: StockQuote) {
+            avatar.showAvatar(quote.symbol)
             symbol.text = quote.symbol
             name.text = quote.name
             price.text = AppPreferences.money(quote.price)
-            change.text = String.format(Locale.US, "%+.2f%%", quote.changePercent)
-            change.setTextColor(
-                if (quote.changePercent >= 0) Color.rgb(8, 115, 92) else Color.rgb(190, 55, 55)
-            )
+            change.text = arrowPercent(quote.changePercent)
+            change.showAsPill(change.changeColor(quote.changePercent))
         }
     }
 }

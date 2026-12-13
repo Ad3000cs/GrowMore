@@ -199,7 +199,7 @@
                 android:layout_height="56dp"
                 android:layout_marginTop="8dp"
                 android:text="@string/settings_reset_demo_data"
-                android:textColor="#BE3737" />
+                android:textColor="@color/invest_loss" />
 
             <TextView
                 android:layout_width="wrap_content"
