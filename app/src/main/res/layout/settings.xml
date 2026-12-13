@@ -213,22 +213,31 @@
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/settings_disclaimer_button"
                 style="@style/Widget.Material3.Button.TextButton"
-                android:layout_width="wrap_content"
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
+                android:gravity="start|center_vertical"
+                android:paddingStart="0dp"
+                android:paddingEnd="0dp"
                 android:text="@string/settings_disclaimer" />
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/settings_privacy_button"
                 style="@style/Widget.Material3.Button.TextButton"
-                android:layout_width="wrap_content"
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
+                android:gravity="start|center_vertical"
+                android:paddingStart="0dp"
+                android:paddingEnd="0dp"
                 android:text="@string/settings_privacy" />
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/settings_terms_button"
                 style="@style/Widget.Material3.Button.TextButton"
-                android:layout_width="wrap_content"
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
+                android:gravity="start|center_vertical"
+                android:paddingStart="0dp"
+                android:paddingEnd="0dp"
                 android:text="@string/settings_terms" />
 
             <TextView
