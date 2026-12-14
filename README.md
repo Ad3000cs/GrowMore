@@ -241,6 +241,7 @@ Problems found during testing and since fixed:
 | System back stopped working after using the menu | Menu back handling rewritten |
 | "Sign up" link did nothing | Corrected the view IDs |
 | UI test and background SIP job could hang | Saved session loaded directly |
+| Invest page showed only the first two SIPs | Page scrolls with `NestedScrollView` so the SIP list resizes |
 
 ### Evaluation
 
